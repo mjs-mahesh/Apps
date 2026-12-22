@@ -19,6 +19,60 @@
     };
   </script>
   <style>
+    :root {
+      --bg-app: #f8fafc;
+      --bg-panel: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-gutter: #f8fafc;
+      --border-main: #cbd5e1;
+      --border-soft: #e2e8f0;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --text-num: #64748b;
+      --accent: #0284c7;
+      --add-bg: rgba(16, 185, 129, 0.14);
+      --add-gutter: rgba(16, 185, 129, 0.24);
+      --add-text: #065f46;
+      --del-bg: rgba(244, 63, 94, 0.13);
+      --del-gutter: rgba(244, 63, 94, 0.24);
+      --del-text: #9f1239;
+      --mod-a-bg: rgba(245, 158, 11, 0.16);
+      --mod-b-bg: rgba(59, 130, 246, 0.15);
+      --empty-bg: rgba(148, 163, 184, 0.12);
+      --char-add: rgba(16, 185, 129, 0.34);
+      --char-del: rgba(244, 63, 94, 0.32);
+      --note-bg: rgba(245, 158, 11, 0.12);
+      --hunk-bg: #e0f2fe;
+      --hunk-text: #0369a1;
+    }
+
+    html.dark {
+      --bg-app: #090d16;
+      --bg-panel: #0f172a;
+      --bg-subtle: #111827;
+      --bg-gutter: #0b1220;
+      --border-main: #1e293b;
+      --border-soft: rgba(30, 41, 59, 0.7);
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --text-num: #64748b;
+      --accent: #38bdf8;
+      --add-bg: rgba(16, 185, 129, 0.15);
+      --add-gutter: rgba(16, 185, 129, 0.25);
+      --add-text: #6ee7b7;
+      --del-bg: rgba(244, 63, 94, 0.15);
+      --del-gutter: rgba(244, 63, 94, 0.25);
+      --del-text: #fda4af;
+      --mod-a-bg: rgba(245, 158, 11, 0.13);
+      --mod-b-bg: rgba(59, 130, 246, 0.14);
+      --empty-bg: rgba(15, 23, 42, 0.55);
+      --char-add: rgba(16, 185, 129, 0.38);
+      --char-del: rgba(244, 63, 94, 0.38);
+      --note-bg: rgba(245, 158, 11, 0.12);
+      --hunk-bg: #0c192e;
+      --hunk-text: #7dd3fc;
+    }
+
     * { box-sizing: border-box; }
     html, body {
       margin: 0;
@@ -26,29 +80,53 @@
       width: 100%;
       height: 100vh;
       overflow: hidden;
-      background: #090d16;
-      color: #e2e8f0;
+      background: var(--bg-app);
+      color: var(--text-main);
     }
+
+    .surface-header { background: var(--bg-panel); border-color: var(--border-main); }
+    .surface-subtle { background: var(--bg-subtle); border-color: var(--border-main); }
+    .surface-card   { background: var(--bg-panel); border-color: var(--border-main); }
+    .text-muted-app { color: var(--text-muted); }
+
+    .btn-app {
+      background: var(--bg-subtle);
+      color: var(--text-main);
+      border: 1px solid var(--border-main);
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-app:hover { border-color: var(--accent); }
+
     .diff-line {
       display: grid;
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 12px;
       line-height: 1.5;
-      border-bottom: 1px solid rgba(30, 41, 59, 0.55);
+      border-bottom: 1px solid var(--border-soft);
     }
     .diff-grid-sbs {
-      grid-template-columns: 52px minmax(0, 1fr) 52px minmax(0, 1fr) 68px;
+      grid-template-columns: 54px minmax(0, 1fr) 54px minmax(0, 1fr) 58px;
     }
     .diff-grid-unified {
-      grid-template-columns: 52px 52px 24px minmax(0, 1fr) 68px;
+      grid-template-columns: 54px 54px 24px minmax(0, 1fr) 58px;
+    }
+    .hunk-divider {
+      grid-column: 1 / -1;
+      padding: 3px 10px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      background: var(--hunk-bg);
+      color: var(--hunk-text);
+      border-top: 1px solid var(--border-main);
+      border-bottom: 1px solid var(--border-main);
     }
     .line-num {
       user-select: none;
       text-align: right;
       padding: 2px 8px 2px 4px;
-      color: #64748b;
-      background: rgba(15, 23, 42, 0.65);
-      border-right: 1px solid rgba(51, 65, 85, 0.5);
+      color: var(--text-num);
+      background: var(--bg-gutter);
+      border-right: 1px solid var(--border-soft);
     }
     .line-code {
       padding: 2px 10px;
@@ -60,18 +138,23 @@
       word-break: break-word;
       overflow-x: hidden;
     }
-    .diff-add { background: rgba(16, 185, 129, 0.14); }
-    .diff-add .line-num { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
-    .diff-del { background: rgba(244, 63, 94, 0.15); }
-    .diff-del .line-num { background: rgba(244, 63, 94, 0.24); color: #fda4af; }
-    .diff-empty { background: rgba(15, 23, 42, 0.45); }
-    .diff-mod-a { background: rgba(245, 158, 11, 0.12); }
-    .diff-mod-b { background: rgba(59, 130, 246, 0.13); }
-    .char-add { background: rgba(16, 185, 129, 0.36); color: #ecfdf5; border-radius: 2px; }
-    .char-del { background: rgba(244, 63, 94, 0.38); color: #fff1f2; border-radius: 2px; }
+    .diff-add { background: var(--add-bg); }
+    .diff-add .line-num { background: var(--add-gutter); color: var(--add-text); }
+    .diff-del { background: var(--del-bg); }
+    .diff-del .line-num { background: var(--del-gutter); color: var(--del-text); }
+    .diff-empty { background: var(--empty-bg); }
+    .diff-mod-a { background: var(--mod-a-bg); }
+    .diff-mod-b { background: var(--mod-b-bg); }
+    .char-add { background: var(--char-add); border-radius: 2px; }
+    .char-del { background: var(--char-del); border-radius: 2px; }
+
+    .note-row-box {
+      background: var(--note-bg);
+      border-left: 3px solid #f59e0b;
+    }
     .note-btn {
-      opacity: 0.55;
-      transition: opacity 0.15s ease, background-color 0.15s ease;
+      opacity: 0.65;
+      transition: opacity 0.15s ease;
     }
     .diff-line:hover .note-btn,
     .note-btn.has-notes {
@@ -80,8 +163,8 @@
     .minimap-bar {
       position: relative;
       width: 14px;
-      background: #0b1120;
-      border-left: 1px solid #1e293b;
+      background: var(--bg-subtle);
+      border-left: 1px solid var(--border-main);
       cursor: pointer;
       flex-shrink: 0;
     }
@@ -93,143 +176,145 @@
       pointer-events: none;
     }
     .drag-over {
-      border-color: #38bdf8 !important;
-      background: rgba(56, 189, 248, 0.08) !important;
+      border-color: var(--accent) !important;
+      outline: 2px dashed var(--accent);
     }
   </style>
 </head>
-<body class="flex flex-col w-screen h-screen overflow-hidden bg-[#090d16] text-slate-200">
+<body class="flex flex-col w-screen h-screen overflow-hidden">
 
   <!-- Top Toolbar -->
-  <header class="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-slate-950 border-b border-slate-800 shrink-0">
+  <header class="surface-header flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b shrink-0">
     <div class="flex items-center gap-2.5">
-      <span class="inline-flex items-center justify-center w-7 h-7 rounded-md bg-sky-500/15 border border-sky-400/30 text-sky-400 font-mono text-xs font-bold">Δ</span>
+      <span class="inline-flex items-center justify-center w-7 h-7 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-500 font-mono text-xs font-bold">Δ</span>
       <div>
         <div class="flex items-center gap-2">
-          <h1 class="text-sm font-semibold text-slate-100 leading-none">DiffLens AI</h1>
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">GitHub Pages Ready</span>
+          <h1 class="text-sm font-semibold leading-none">DiffLens AI</h1>
+          <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">GitHub Pages Ready</span>
         </div>
-        <p class="text-[11px] text-slate-400 leading-tight mt-0.5">Full-viewport diff + inline notes + optional Gemini AI</p>
+        <p class="text-[11px] text-muted-app leading-tight mt-0.5">Full-viewport diff · inline notes · daylight &amp; night mode</p>
       </div>
     </div>
 
     <div class="flex flex-wrap items-center gap-1.5">
+      <button id="btnThemeToggle" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded font-medium" title="Switch between Daylight and Night mode">☀ Daylight</button>
+
       <div class="relative" id="samplesContainer">
-        <button id="btnSamples" type="button" class="px-2.5 py-1.5 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Samples ▾</button>
-        <div id="samplesMenu" class="hidden absolute right-0 mt-1 w-52 rounded-md bg-slate-900 border border-slate-700 shadow-xl z-50 py-1">
-          <button type="button" data-sample="sql" class="sample-item w-full text-left px-3 py-1.5 text-xs hover:bg-slate-800 text-slate-200">PL/SQL Procedure Diff</button>
-          <button type="button" data-sample="json" class="sample-item w-full text-left px-3 py-1.5 text-xs hover:bg-slate-800 text-slate-200">Config JSON Diff</button>
-          <button type="button" data-sample="cs" class="sample-item w-full text-left px-3 py-1.5 text-xs hover:bg-slate-800 text-slate-200">C# Service Diff</button>
+        <button id="btnSamples" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">Samples ▾</button>
+        <div id="samplesMenu" class="surface-card hidden absolute right-0 mt-1 w-52 rounded-md border shadow-xl z-50 py-1">
+          <button type="button" data-sample="sql" class="sample-item w-full text-left px-3 py-1.5 text-xs hover:bg-sky-500/15">PL/SQL Procedure Diff</button>
+          <button type="button" data-sample="json" class="sample-item w-full text-left px-3 py-1.5 text-xs hover:bg-sky-500/15">Config JSON Diff</button>
+          <button type="button" data-sample="cs" class="sample-item w-full text-left px-3 py-1.5 text-xs hover:bg-sky-500/15">C# Service Diff</button>
         </div>
       </div>
 
-      <button id="btnSwap" type="button" class="px-2.5 py-1.5 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">⇄ Swap</button>
-      <button id="btnClear" type="button" class="px-2.5 py-1.5 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Clear</button>
-      <button id="btnToggleInputs" type="button" class="px-2.5 py-1.5 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Collapse Inputs</button>
+      <button id="btnSwap" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">⇄ Swap</button>
+      <button id="btnClear" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">Clear</button>
+      <button id="btnToggleInputs" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">Collapse Inputs</button>
       <button id="btnAiAnnotate" type="button" class="px-2.5 py-1.5 text-xs rounded bg-indigo-600 hover:bg-indigo-500 text-white font-medium">✦ AI Annotate</button>
-      <button id="btnExportHtml" type="button" class="px-2.5 py-1.5 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Export HTML</button>
-      <button id="btnExportMd" type="button" class="px-2.5 py-1.5 text-xs rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Export MD</button>
-      <button id="btnApiModal" type="button" class="px-2.5 py-1.5 text-xs rounded bg-sky-600/20 hover:bg-sky-600/30 text-sky-300 border border-sky-500/40">API Key</button>
+      <button id="btnExportHtml" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">Export HTML</button>
+      <button id="btnExportMd" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">Export MD</button>
+      <button id="btnApiModal" type="button" class="px-2.5 py-1.5 text-xs rounded bg-sky-600/15 hover:bg-sky-600/25 text-sky-500 border border-sky-500/40">API Key</button>
     </div>
   </header>
 
   <!-- Collapsible Dual File Editors -->
-  <section id="inputsSection" class="grid grid-cols-1 md:grid-cols-2 gap-2 p-2 bg-slate-950/80 border-b border-slate-800 shrink-0">
+  <section id="inputsSection" class="surface-subtle grid grid-cols-1 md:grid-cols-2 gap-2 p-2 border-b shrink-0">
     <!-- File A -->
-    <div id="dropZoneA" class="flex flex-col rounded border border-slate-800 bg-slate-900/70 overflow-hidden">
-      <div class="flex items-center justify-between px-2.5 py-1.5 bg-slate-900 border-b border-slate-800 text-xs">
+    <div id="dropZoneA" class="surface-card flex flex-col rounded border overflow-hidden">
+      <div class="surface-header flex items-center justify-between px-2.5 py-1.5 border-b text-xs">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="text-rose-400 font-semibold">A</span>
-          <input id="nameA" type="text" value="original.sql" class="bg-transparent text-slate-200 font-mono text-xs focus:outline-none border-b border-transparent focus:border-sky-500 w-44" />
+          <span class="text-rose-500 font-semibold">A</span>
+          <input id="nameA" type="text" value="original.sql" class="bg-transparent font-mono text-xs focus:outline-none border-b border-transparent focus:border-sky-500 w-52" />
         </div>
         <div class="flex items-center gap-2">
-          <button id="btnUploadA" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Upload</button>
+          <button id="btnUploadA" type="button" class="btn-app px-2 py-0.5 rounded">Upload</button>
           <input id="fileInputA" type="file" class="hidden" />
         </div>
       </div>
-      <textarea id="textA" rows="5" placeholder="Paste or drop File A here..." class="w-full p-2 font-mono text-xs bg-transparent text-slate-200 focus:outline-none resize-y"></textarea>
+      <textarea id="textA" rows="5" placeholder="Paste or drop File A here..." class="w-full p-2 font-mono text-xs bg-transparent focus:outline-none resize-y"></textarea>
     </div>
 
     <!-- File B -->
-    <div id="dropZoneB" class="flex flex-col rounded border border-slate-800 bg-slate-900/70 overflow-hidden">
-      <div class="flex items-center justify-between px-2.5 py-1.5 bg-slate-900 border-b border-slate-800 text-xs">
+    <div id="dropZoneB" class="surface-card flex flex-col rounded border overflow-hidden">
+      <div class="surface-header flex items-center justify-between px-2.5 py-1.5 border-b text-xs">
         <div class="flex items-center gap-2 min-w-0">
-          <span class="text-emerald-400 font-semibold">B</span>
-          <input id="nameB" type="text" value="modified.sql" class="bg-transparent text-slate-200 font-mono text-xs focus:outline-none border-b border-transparent focus:border-sky-500 w-44" />
+          <span class="text-emerald-500 font-semibold">B</span>
+          <input id="nameB" type="text" value="modified.sql" class="bg-transparent font-mono text-xs focus:outline-none border-b border-transparent focus:border-sky-500 w-52" />
         </div>
         <div class="flex items-center gap-2">
-          <button id="btnUploadB" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700">Upload</button>
+          <button id="btnUploadB" type="button" class="btn-app px-2 py-0.5 rounded">Upload</button>
           <input id="fileInputB" type="file" class="hidden" />
         </div>
       </div>
-      <textarea id="textB" rows="5" placeholder="Paste or drop File B here..." class="w-full p-2 font-mono text-xs bg-transparent text-slate-200 focus:outline-none resize-y"></textarea>
+      <textarea id="textB" rows="5" placeholder="Paste or drop File B here..." class="w-full p-2 font-mono text-xs bg-transparent focus:outline-none resize-y"></textarea>
     </div>
   </section>
 
   <!-- Tabs & Diff Controls Bar -->
-  <div class="flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 bg-slate-900 border-b border-slate-800 shrink-0 text-xs">
+  <div class="surface-subtle flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b shrink-0 text-xs">
     <div class="flex items-center gap-1">
       <button id="tabSideBySide" type="button" class="tab-btn px-3 py-1 rounded bg-sky-600 text-white font-medium">Side-by-Side Diff</button>
-      <button id="tabUnified" type="button" class="tab-btn px-3 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">Unified Diff</button>
-      <button id="tabNotes" type="button" class="tab-btn px-3 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700">Notes & AI Summary <span id="notesCountBadge" class="ml-1 px-1.5 py-0.2 rounded-full bg-slate-700 text-[10px]">0</span></button>
+      <button id="tabUnified" type="button" class="tab-btn btn-app px-3 py-1 rounded">Unified Diff</button>
+      <button id="tabNotes" type="button" class="tab-btn btn-app px-3 py-1 rounded">Notes &amp; AI Summary <span id="notesCountBadge" class="ml-1 px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-500 text-[10px]">0</span></button>
     </div>
 
     <div class="flex flex-wrap items-center gap-3">
-      <div id="statsBar" class="flex items-center gap-2 font-mono text-[11px] text-slate-400"></div>
+      <div id="statsBar" class="flex items-center gap-2 font-mono text-[11px] text-muted-app"></div>
 
-      <label class="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer">
-        <input id="chkWrap" type="checkbox" checked class="rounded border-slate-600 bg-slate-800" />
+      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+        <input id="chkWrap" type="checkbox" checked class="rounded" />
         Wrap lines
       </label>
-      <label class="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer">
-        <input id="chkOnlyChanges" type="checkbox" class="rounded border-slate-600 bg-slate-800" />
+      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+        <input id="chkOnlyChanges" type="checkbox" class="rounded" />
         Only changes
       </label>
-      <label class="inline-flex items-center gap-1.5 text-slate-300 cursor-pointer">
-        <input id="chkIgnoreWs" type="checkbox" class="rounded border-slate-600 bg-slate-800" />
+      <label class="inline-flex items-center gap-1.5 cursor-pointer">
+        <input id="chkIgnoreWs" type="checkbox" class="rounded" />
         Ignore whitespace
       </label>
 
       <div class="flex items-center gap-1">
-        <button id="btnPrevChange" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">▲ Prev</button>
-        <span id="changeCounter" class="font-mono text-[11px] text-slate-400 min-w-[48px] text-center">0 / 0</span>
-        <button id="btnNextChange" type="button" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700">Next ▼</button>
+        <button id="btnPrevChange" type="button" class="btn-app px-2 py-0.5 rounded">▲ Prev</button>
+        <span id="changeCounter" class="font-mono text-[11px] text-muted-app min-w-[48px] text-center">0 / 0</span>
+        <button id="btnNextChange" type="button" class="btn-app px-2 py-0.5 rounded">Next ▼</button>
       </div>
     </div>
   </div>
 
   <!-- Main Viewport: Diff Panels + Minimap -->
   <main class="flex flex-1 min-h-0 w-full overflow-hidden">
-    <div id="diffViewport" class="flex-1 min-w-0 h-full overflow-auto bg-[#090d16]">
+    <div id="diffViewport" class="flex-1 min-w-0 h-full overflow-auto">
       <!-- Side-by-Side Panel -->
       <div id="panelSideBySide" class="min-w-full">
-        <div class="diff-line diff-grid-sbs sticky top-0 z-20 bg-slate-950 border-b border-slate-700 font-sans font-semibold text-xs text-slate-300">
+        <div class="surface-header diff-line diff-grid-sbs sticky top-0 z-20 border-b font-sans font-semibold text-xs">
           <div class="line-num">#A</div>
-          <div id="hdrA" class="px-2.5 py-1.5 truncate border-r border-slate-800">File A</div>
+          <div id="hdrA" class="px-2.5 py-1.5 truncate border-r" style="border-color:var(--border-soft)">File A</div>
           <div class="line-num">#B</div>
-          <div id="hdrB" class="px-2.5 py-1.5 truncate border-r border-slate-800">File B</div>
-          <div class="px-2 py-1.5 text-center text-slate-400">Notes</div>
+          <div id="hdrB" class="px-2.5 py-1.5 truncate border-r" style="border-color:var(--border-soft)">File B</div>
+          <div class="px-1.5 py-1.5 text-center text-muted-app">Notes</div>
         </div>
         <div id="rowsSideBySide"></div>
       </div>
 
       <!-- Unified Panel -->
       <div id="panelUnified" class="hidden min-w-full">
-        <div class="diff-line diff-grid-unified sticky top-0 z-20 bg-slate-950 border-b border-slate-700 font-sans font-semibold text-xs text-slate-300">
+        <div class="surface-header diff-line diff-grid-unified sticky top-0 z-20 border-b font-sans font-semibold text-xs">
           <div class="line-num">#A</div>
           <div class="line-num">#B</div>
-          <div class="text-center py-1.5 border-r border-slate-800">±</div>
+          <div class="text-center py-1.5 border-r" style="border-color:var(--border-soft)">±</div>
           <div class="px-2.5 py-1.5">Unified Diff</div>
-          <div class="px-2 py-1.5 text-center text-slate-400">Notes</div>
+          <div class="px-1.5 py-1.5 text-center text-muted-app">Notes</div>
         </div>
         <div id="rowsUnified"></div>
       </div>
 
       <!-- Notes & AI Summary Panel -->
       <div id="panelNotes" class="hidden p-4 space-y-4 max-w-6xl">
-        <div id="aiSummaryBox" class="rounded-lg border border-indigo-500/30 bg-indigo-950/25 p-4 text-xs text-slate-200">
-          <div class="font-semibold text-indigo-300 mb-1">Gemini AI Summary</div>
-          <div id="aiSummaryText" class="text-slate-300 whitespace-pre-wrap">Click "AI Annotate" in the toolbar (with your Gemini API key configured) to generate a semantic summary and inline review notes.</div>
+        <div class="rounded-lg border border-indigo-500/35 bg-indigo-500/10 p-4 text-xs">
+          <div class="font-semibold text-indigo-400 mb-1">Gemini AI Summary</div>
+          <div id="aiSummaryText" class="whitespace-pre-wrap">Click "AI Annotate" in the toolbar (with your Gemini API key configured) to generate a semantic summary and inline review notes.</div>
         </div>
         <div id="notesList" class="space-y-2"></div>
       </div>
@@ -240,21 +325,21 @@
   </main>
 
   <!-- Status Toast -->
-  <div id="toast" class="hidden fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-md bg-slate-900 text-slate-100 border border-sky-500/50 shadow-lg text-xs"></div>
+  <div id="toast" class="surface-card hidden fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-md border border-sky-500/60 shadow-lg text-xs"></div>
 
   <!-- Gemini API Key Modal -->
-  <div id="apiModal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-lg bg-slate-900 border border-slate-700 p-5 space-y-4">
+  <div id="apiModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
+    <div class="surface-card w-full max-w-md rounded-lg border p-5 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-semibold text-slate-100">Gemini API Key (Stored Locally)</h2>
-        <button id="btnCloseModal" type="button" class="text-slate-400 hover:text-white text-sm">✕</button>
+        <h2 class="text-sm font-semibold">Gemini API Key (Stored Locally)</h2>
+        <button id="btnCloseModal" type="button" class="text-muted-app hover:text-sky-500 text-sm">✕</button>
       </div>
-      <p class="text-xs text-slate-400">
-        For GitHub Pages hosting, your Google AI Studio API key is saved only in your browser's <code class="text-sky-300">localStorage</code>. All diffing and inline notes work offline without a key.
+      <p class="text-xs text-muted-app">
+        Saved only in your browser's <code class="text-sky-500">localStorage</code>. All diffing, Daylight/Night mode, and inline notes work offline without a key.
       </p>
-      <input id="apiKeyInput" type="password" placeholder="AIza..." class="w-full px-3 py-2 rounded bg-slate-950 border border-slate-700 text-xs font-mono text-slate-100 focus:outline-none focus:border-sky-500" />
+      <input id="apiKeyInput" type="password" placeholder="AIza..." class="surface-subtle w-full px-3 py-2 rounded border text-xs font-mono focus:outline-none focus:border-sky-500" />
       <div class="flex justify-end gap-2">
-        <button id="btnClearApiKey" type="button" class="px-3 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Clear</button>
+        <button id="btnClearApiKey" type="button" class="btn-app px-3 py-1.5 rounded text-xs">Clear</button>
         <button id="btnSaveApiKey" type="button" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-xs text-white font-medium">Save Key</button>
       </div>
     </div>
@@ -264,6 +349,7 @@
     (function () {
       const STORAGE_KEY_API = 'difflens_gemini_api_key_v1';
       const STORAGE_KEY_NOTES = 'difflens_inline_notes_v1';
+      const STORAGE_KEY_THEME = 'difflens_theme_v1';
 
       const SAMPLES = {
         sql: {
@@ -287,6 +373,7 @@
       };
 
       const state = {
+        theme: localStorage.getItem(STORAGE_KEY_THEME) || 'dark',
         activeTab: 'sbs',
         rows: [],
         changeIndices: [],
@@ -296,18 +383,21 @@
         aiSummary: ''
       };
 
+      function applyTheme(theme) {
+        state.theme = theme === 'light' ? 'light' : 'dark';
+        document.documentElement.classList.toggle('dark', state.theme === 'dark');
+        try { localStorage.setItem(STORAGE_KEY_THEME, state.theme); } catch {}
+        const btn = document.getElementById('btnThemeToggle');
+        btn.textContent = state.theme === 'dark' ? '☀ Daylight' : '☾ Night';
+      }
+
       function loadNotes() {
-        try {
-          return JSON.parse(localStorage.getItem(STORAGE_KEY_NOTES) || '{}');
-        } catch {
-          return {};
-        }
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY_NOTES) || '{}'); }
+        catch { return {}; }
       }
 
       function saveNotes() {
-        try {
-          localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(state.notes));
-        } catch {}
+        try { localStorage.setItem(STORAGE_KEY_NOTES, JSON.stringify(state.notes)); } catch {}
       }
 
       function showToast(msg) {
@@ -327,58 +417,41 @@
       }
 
       function normalizeLine(line, ignoreWs) {
-        if (!ignoreWs) return line;
-        return line.replace(/\s+/g, ' ').trim();
+        return ignoreWs ? line.replace(/\s+/g, ' ').trim() : line;
       }
 
       function computeLcsOps(aLines, bLines, ignoreWs) {
-        const n = aLines.length;
-        const m = bLines.length;
+        const n = aLines.length, m = bLines.length;
         const aNorm = aLines.map(l => normalizeLine(l, ignoreWs));
         const bNorm = bLines.map(l => normalizeLine(l, ignoreWs));
 
-        // Prefix & suffix trim for speed on large files
         let prefix = 0;
         while (prefix < n && prefix < m && aNorm[prefix] === bNorm[prefix]) prefix++;
 
         let suffix = 0;
-        while (
-          suffix < (n - prefix) &&
-          suffix < (m - prefix) &&
-          aNorm[n - 1 - suffix] === bNorm[m - 1 - suffix]
-        ) {
-          suffix++;
-        }
+        while (suffix < (n - prefix) && suffix < (m - prefix) && aNorm[n - 1 - suffix] === bNorm[m - 1 - suffix]) suffix++;
 
         const midA = aNorm.slice(prefix, n - suffix);
         const midB = bNorm.slice(prefix, m - suffix);
         const ops = [];
 
-        for (let i = 0; i < prefix; i++) {
-          ops.push({ type: 'eq', aIdx: i, bIdx: i });
-        }
+        for (let i = 0; i < prefix; i++) ops.push({ type: 'eq', aIdx: i, bIdx: i });
 
         if (midA.length * midB.length <= 2500000) {
           const dp = Array.from({ length: midA.length + 1 }, () => new Int32Array(midB.length + 1));
           for (let i = midA.length - 1; i >= 0; i--) {
             for (let j = midB.length - 1; j >= 0; j--) {
-              if (midA[i] === midB[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
-              else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+              dp[i][j] = midA[i] === midB[j]
+                ? dp[i + 1][j + 1] + 1
+                : Math.max(dp[i + 1][j], dp[i][j + 1]);
             }
           }
           let i = 0, j = 0;
           const midOps = [];
           while (i < midA.length && j < midB.length) {
-            if (midA[i] === midB[j]) {
-              midOps.push({ type: 'eq', aIdx: prefix + i, bIdx: prefix + j });
-              i++; j++;
-            } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-              midOps.push({ type: 'del', aIdx: prefix + i, bIdx: null });
-              i++;
-            } else {
-              midOps.push({ type: 'add', aIdx: null, bIdx: prefix + j });
-              j++;
-            }
+            if (midA[i] === midB[j]) { midOps.push({ type: 'eq', aIdx: prefix + i, bIdx: prefix + j }); i++; j++; }
+            else if (dp[i + 1][j] >= dp[i][j + 1]) { midOps.push({ type: 'del', aIdx: prefix + i, bIdx: null }); i++; }
+            else { midOps.push({ type: 'add', aIdx: null, bIdx: prefix + j }); j++; }
           }
           while (i < midA.length) { midOps.push({ type: 'del', aIdx: prefix + i, bIdx: null }); i++; }
           while (j < midB.length) { midOps.push({ type: 'add', aIdx: null, bIdx: prefix + j }); j++; }
@@ -391,10 +464,7 @@
           }
         }
 
-        for (let k = 0; k < suffix; k++) {
-          ops.push({ type: 'eq', aIdx: n - suffix + k, bIdx: m - suffix + k });
-        }
-
+        for (let k = 0; k < suffix; k++) ops.push({ type: 'eq', aIdx: n - suffix + k, bIdx: m - suffix + k });
         return ops;
       }
 
@@ -402,10 +472,8 @@
         const aLines = textA.split('\n');
         const bLines = textB.split('\n');
         const ops = computeLcsOps(aLines, bLines, ignoreWs);
-
         const rows = [];
-        let idx = 0;
-        let added = 0, removed = 0, unchanged = 0;
+        let idx = 0, added = 0, removed = 0, unchanged = 0;
 
         while (idx < ops.length) {
           const op = ops[idx];
@@ -422,22 +490,18 @@
             idx++;
             continue;
           }
-
-          const dels = [];
-          const adds = [];
+          const dels = [], adds = [];
           while (idx < ops.length && ops[idx].type !== 'eq') {
             if (ops[idx].type === 'del') dels.push(ops[idx].aIdx);
             else adds.push(ops[idx].bIdx);
             idx++;
           }
-
           const pairCount = Math.max(dels.length, adds.length);
           for (let p = 0; p < pairCount; p++) {
             const aIdx = p < dels.length ? dels[p] : null;
             const bIdx = p < adds.length ? adds[p] : null;
             if (aIdx !== null) removed++;
             if (bIdx !== null) added++;
-
             rows.push({
               key: `chg-${aIdx ?? 'x'}-${bIdx ?? 'x'}-${rows.length}`,
               kind: aIdx !== null && bIdx !== null ? 'mod' : (bIdx !== null ? 'add' : 'del'),
@@ -448,7 +512,6 @@
             });
           }
         }
-
         return { rows, added, removed, unchanged };
       }
 
@@ -456,21 +519,12 @@
         if (!aText || !bText) return { aHtml: escapeHtml(aText), bHtml: escapeHtml(bText) };
         let start = 0;
         while (start < aText.length && start < bText.length && aText[start] === bText[start]) start++;
-        let endA = aText.length - 1;
-        let endB = bText.length - 1;
-        while (endA >= start && endB >= start && aText[endA] === bText[endB]) {
-          endA--;
-          endB--;
-        }
-        const aHtml =
-          escapeHtml(aText.slice(0, start)) +
-          `<span class="char-del">${escapeHtml(aText.slice(start, endA + 1))}</span>` +
-          escapeHtml(aText.slice(endA + 1));
-        const bHtml =
-          escapeHtml(bText.slice(0, start)) +
-          `<span class="char-add">${escapeHtml(bText.slice(start, endB + 1))}</span>` +
-          escapeHtml(bText.slice(endB + 1));
-        return { aHtml, bHtml };
+        let endA = aText.length - 1, endB = bText.length - 1;
+        while (endA >= start && endB >= start && aText[endA] === bText[endB]) { endA--; endB--; }
+        return {
+          aHtml: escapeHtml(aText.slice(0, start)) + `<span class="char-del">${escapeHtml(aText.slice(start, endA + 1))}</span>` + escapeHtml(aText.slice(endA + 1)),
+          bHtml: escapeHtml(bText.slice(0, start)) + `<span class="char-add">${escapeHtml(bText.slice(start, endB + 1))}</span>` + escapeHtml(bText.slice(endB + 1))
+        };
       }
 
       function renderNotesBlock(key, gridCols) {
@@ -479,31 +533,31 @@
         if (!notes.length && !isEditing) return '';
 
         const itemsHtml = notes.map((n, i) => `
-          <div class="flex items-start justify-between gap-2 px-3 py-1.5 bg-amber-500/10 border-l-2 border-amber-400 text-xs">
+          <div class="note-row-box flex items-start justify-between gap-2 px-3 py-1.5 text-xs">
             <div>
-              <span class="px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 font-mono text-[10px] mr-1.5">${escapeHtml(n.tag || 'Review')}</span>
-              <span class="text-slate-100">${escapeHtml(n.text)}</span>
+              <span class="btn-app px-1.5 py-0.5 rounded font-mono text-[10px] mr-1.5">${escapeHtml(n.tag || 'Review')}</span>
+              <span>${escapeHtml(n.text)}</span>
             </div>
-            <button type="button" data-del-key="${escapeHtml(key)}" data-del-idx="${i}" class="del-note-btn text-slate-400 hover:text-rose-400 shrink-0">✕</button>
+            <button type="button" data-del-key="${escapeHtml(key)}" data-del-idx="${i}" class="del-note-btn text-muted-app hover:text-rose-500 shrink-0">✕</button>
           </div>
         `).join('');
 
         const editorHtml = isEditing ? `
-          <div class="flex flex-wrap items-center gap-2 px-3 py-2 bg-slate-900 border-t border-slate-700">
-            <select data-note-tag="${escapeHtml(key)}" class="note-tag-select px-2 py-1 rounded bg-slate-800 border border-slate-600 text-xs text-slate-200">
+          <div class="surface-header flex flex-wrap items-center gap-2 px-3 py-2 border-t">
+            <select data-note-tag="${escapeHtml(key)}" class="btn-app px-2 py-1 rounded text-xs">
               <option value="Review">Review</option>
               <option value="Risk">Risk</option>
               <option value="Question">Question</option>
               <option value="Approved">Approved</option>
               <option value="AI Insight">AI Insight</option>
             </select>
-            <input type="text" data-note-input="${escapeHtml(key)}" placeholder="Write inline note and press Enter..." class="note-text-input flex-1 min-w-[200px] px-2.5 py-1 rounded bg-slate-950 border border-slate-600 text-xs text-slate-100 focus:outline-none focus:border-sky-500" />
+            <input type="text" data-note-input="${escapeHtml(key)}" placeholder="Write inline note and press Enter..." class="surface-subtle flex-1 min-w-[200px] px-2.5 py-1 rounded border text-xs focus:outline-none focus:border-sky-500" />
             <button type="button" data-save-key="${escapeHtml(key)}" class="save-note-btn px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-xs text-white">Save</button>
-            <button type="button" data-cancel-key="${escapeHtml(key)}" class="cancel-note-btn px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-xs text-slate-300">Cancel</button>
+            <button type="button" data-cancel-key="${escapeHtml(key)}" class="cancel-note-btn btn-app px-2 py-1 rounded text-xs">Cancel</button>
           </div>
         ` : '';
 
-        return `<div class="diff-line ${gridCols} bg-slate-950/90"><div class="col-span-full">${itemsHtml}${editorHtml}</div></div>`;
+        return `<div class="diff-line ${gridCols} surface-header"><div class="col-span-full">${itemsHtml}${editorHtml}</div></div>`;
       }
 
       function renderAll() {
@@ -524,49 +578,46 @@
         const total = added + removed + unchanged;
         const pct = total ? Math.round((unchanged / total) * 100) : 100;
         document.getElementById('statsBar').innerHTML = `
-          <span class="text-emerald-400">+${added}</span>
-          <span class="text-rose-400">-${removed}</span>
-          <span class="text-slate-400">${unchanged} eq</span>
-          <span class="text-sky-300">${pct}%</span>
+          <span class="text-emerald-500">+${added}</span>
+          <span class="text-rose-500">-${removed}</span>
+          <span>${unchanged} eq</span>
+          <span class="text-sky-500">${pct}%</span>
         `;
 
         const visibleRows = onlyChanges ? rows.filter(r => r.kind !== 'eq') : rows;
         const wrapClass = wrap ? 'wrap' : '';
-        const sbsHtml = [];
-        const uniHtml = [];
+        const sbsHtml = [], uniHtml = [];
         state.changeIndices = [];
+        let prevRow = null;
 
         visibleRows.forEach((r, idx) => {
           const noteCount = (state.notes[r.key] || []).length;
           if (r.kind !== 'eq') state.changeIndices.push(idx);
 
+          if (onlyChanges && prevRow && ((r.aNum && prevRow.aNum && r.aNum - prevRow.aNum > 1) || (r.bNum && prevRow.bNum && r.bNum - prevRow.bNum > 1))) {
+            const divHtml = `<div class="hunk-divider">@@ A:${r.aNum ?? '?'} | B:${r.bNum ?? '?'} (skipped lines) @@</div>`;
+            sbsHtml.push(divHtml);
+            uniHtml.push(divHtml);
+          }
+          prevRow = r;
+
           let aClass = '', bClass = '', aContent = escapeHtml(r.aText), bContent = escapeHtml(r.bText);
-          if (r.kind === 'add') {
-            aClass = 'diff-empty';
-            bClass = 'diff-add';
-            aContent = '';
-          } else if (r.kind === 'del') {
-            aClass = 'diff-del';
-            bClass = 'diff-empty';
-            bContent = '';
-          } else if (r.kind === 'mod') {
-            aClass = 'diff-mod-a';
-            bClass = 'diff-mod-b';
+          if (r.kind === 'add') { aClass = 'diff-empty'; bClass = 'diff-add'; aContent = ''; }
+          else if (r.kind === 'del') { aClass = 'diff-del'; bClass = 'diff-empty'; bContent = ''; }
+          else if (r.kind === 'mod') {
+            aClass = 'diff-mod-a'; bClass = 'diff-mod-b';
             const hl = highlightInline(r.aText, r.bText);
-            aContent = hl.aHtml;
-            bContent = hl.bHtml;
+            aContent = hl.aHtml; bContent = hl.bHtml;
           }
 
           sbsHtml.push(`
             <div id="row-sbs-${idx}" class="diff-line diff-grid-sbs" data-row-idx="${idx}">
               <div class="line-num ${aClass}">${r.aNum ?? ''}</div>
-              <div class="line-code ${wrapClass} ${aClass} border-r border-slate-800/70">${aContent}</div>
+              <div class="line-code ${wrapClass} ${aClass} border-r" style="border-color:var(--border-soft)">${aContent}</div>
               <div class="line-num ${bClass}">${r.bNum ?? ''}</div>
-              <div class="line-code ${wrapClass} ${bClass} border-r border-slate-800/70">${bContent}</div>
-              <div class="flex items-center justify-center bg-slate-900/50">
-                <button type="button" data-note-key="${escapeHtml(r.key)}" class="note-btn ${noteCount ? 'has-notes text-amber-300 border-amber-400/50' : 'text-slate-300 border-slate-700'} px-1.5 py-0.5 rounded border bg-slate-800 text-[10px]">
-                  ${noteCount ? `✎ ${noteCount}` : '+ Note'}
-                </button>
+              <div class="line-code ${wrapClass} ${bClass} border-r" style="border-color:var(--border-soft)">${bContent}</div>
+              <div class="surface-header flex items-center justify-center">
+                <button type="button" data-note-key="${escapeHtml(r.key)}" class="note-btn btn-app ${noteCount ? 'has-notes text-amber-500 border-amber-500' : ''} px-1.5 py-0.5 rounded text-[10px]">${noteCount ? `✎ ${noteCount}` : '+ Note'}</button>
               </div>
             </div>
             ${renderNotesBlock(r.key, 'diff-grid-sbs')}
@@ -579,20 +630,18 @@
             <div id="row-uni-${idx}" class="diff-line diff-grid-unified ${uClass}" data-row-idx="${idx}">
               <div class="line-num">${r.aNum ?? ''}</div>
               <div class="line-num">${r.bNum ?? ''}</div>
-              <div class="text-center py-0.5 font-bold border-r border-slate-800/70">${sign}</div>
+              <div class="text-center py-0.5 font-bold border-r" style="border-color:var(--border-soft)">${sign}</div>
               <div class="line-code ${wrapClass}">${uText}</div>
-              <div class="flex items-center justify-center bg-slate-900/50">
-                <button type="button" data-note-key="${escapeHtml(r.key)}" class="note-btn ${noteCount ? 'has-notes text-amber-300 border-amber-400/50' : 'text-slate-300 border-slate-700'} px-1.5 py-0.5 rounded border bg-slate-800 text-[10px]">
-                  ${noteCount ? `✎ ${noteCount}` : '+ Note'}
-                </button>
+              <div class="surface-header flex items-center justify-center">
+                <button type="button" data-note-key="${escapeHtml(r.key)}" class="note-btn btn-app ${noteCount ? 'has-notes text-amber-500 border-amber-500' : ''} px-1.5 py-0.5 rounded text-[10px]">${noteCount ? `✎ ${noteCount}` : '+ Note'}</button>
               </div>
             </div>
             ${renderNotesBlock(r.key, 'diff-grid-unified')}
           `);
         });
 
-        document.getElementById('rowsSideBySide').innerHTML = sbsHtml.join('') || '<div class="p-6 text-center text-slate-500 text-xs">No differences to display.</div>';
-        document.getElementById('rowsUnified').innerHTML = uniHtml.join('') || '<div class="p-6 text-center text-slate-500 text-xs">No differences to display.</div>';
+        document.getElementById('rowsSideBySide').innerHTML = sbsHtml.join('') || '<div class="p-6 text-center text-muted-app text-xs">No differences to display.</div>';
+        document.getElementById('rowsUnified').innerHTML = uniHtml.join('') || '<div class="p-6 text-center text-muted-app text-xs">No differences to display.</div>';
 
         updateChangeCounter();
         renderMinimap(visibleRows);
@@ -605,12 +654,10 @@
         const marks = [];
         visibleRows.forEach((r, i) => {
           const top = ((i / total) * 100).toFixed(2);
-          if (r.kind === 'add') marks.push(`<div class="minimap-mark bg-emerald-400" style="top:${top}%"></div>`);
-          else if (r.kind === 'del') marks.push(`<div class="minimap-mark bg-rose-400" style="top:${top}%"></div>`);
-          else if (r.kind === 'mod') marks.push(`<div class="minimap-mark bg-amber-400" style="top:${top}%"></div>`);
-          if ((state.notes[r.key] || []).length) {
-            marks.push(`<div class="minimap-mark bg-sky-400" style="top:${top}%;height:3px"></div>`);
-          }
+          if (r.kind === 'add') marks.push(`<div class="minimap-mark bg-emerald-500" style="top:${top}%"></div>`);
+          else if (r.kind === 'del') marks.push(`<div class="minimap-mark bg-rose-500" style="top:${top}%"></div>`);
+          else if (r.kind === 'mod') marks.push(`<div class="minimap-mark bg-amber-500" style="top:${top}%"></div>`);
+          if ((state.notes[r.key] || []).length) marks.push(`<div class="minimap-mark bg-sky-500" style="top:${top}%;height:3px"></div>`);
         });
         map.innerHTML = marks.join('');
       }
@@ -624,18 +671,18 @@
 
         const list = document.getElementById('notesList');
         if (!totalNotes) {
-          list.innerHTML = '<div class="text-xs text-slate-500">No inline notes added yet. Click "+ Note" on any diff line.</div>';
+          list.innerHTML = '<div class="text-xs text-muted-app">No inline notes added yet. Click "+ Note" on any diff line.</div>';
           return;
         }
         const cards = [];
         keys.forEach(key => {
           state.notes[key].forEach(n => {
             cards.push(`
-              <div class="flex items-center justify-between gap-3 px-3 py-2 rounded bg-slate-900 border border-slate-800 text-xs">
+              <div class="surface-card flex items-center justify-between gap-3 px-3 py-2 rounded border text-xs">
                 <div>
-                  <span class="font-mono text-slate-400 mr-2">[${escapeHtml(key)}]</span>
-                  <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 mr-2">${escapeHtml(n.tag || 'Review')}</span>
-                  <span class="text-slate-100">${escapeHtml(n.text)}</span>
+                  <span class="font-mono text-muted-app mr-2">[${escapeHtml(key)}]</span>
+                  <span class="note-row-box px-1.5 py-0.5 rounded mr-2">${escapeHtml(n.tag || 'Review')}</span>
+                  <span>${escapeHtml(n.text)}</span>
                 </div>
               </div>
             `);
@@ -652,15 +699,12 @@
 
       function jumpToChange(dir) {
         if (!state.changeIndices.length) return;
-        if (state.currentChangeIdx < 0) {
-          state.currentChangeIdx = dir > 0 ? 0 : state.changeIndices.length - 1;
-        } else {
-          state.currentChangeIdx = (state.currentChangeIdx + dir + state.changeIndices.length) % state.changeIndices.length;
-        }
+        state.currentChangeIdx = state.currentChangeIdx < 0
+          ? (dir > 0 ? 0 : state.changeIndices.length - 1)
+          : (state.currentChangeIdx + dir + state.changeIndices.length) % state.changeIndices.length;
         const rowIdx = state.changeIndices[state.currentChangeIdx];
         const prefix = state.activeTab === 'unified' ? 'row-uni-' : 'row-sbs-';
-        const el = document.getElementById(prefix + rowIdx);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById(prefix + rowIdx)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         updateChangeCounter();
       }
 
@@ -669,15 +713,12 @@
         document.getElementById('panelSideBySide').classList.toggle('hidden', tab !== 'sbs');
         document.getElementById('panelUnified').classList.toggle('hidden', tab !== 'unified');
         document.getElementById('panelNotes').classList.toggle('hidden', tab !== 'notes');
-
         const map = { sbs: 'tabSideBySide', unified: 'tabUnified', notes: 'tabNotes' };
         Object.entries(map).forEach(([k, id]) => {
           const btn = document.getElementById(id);
-          if (k === tab) {
-            btn.className = 'tab-btn px-3 py-1 rounded bg-sky-600 text-white font-medium';
-          } else {
-            btn.className = 'tab-btn px-3 py-1 rounded bg-slate-800 text-slate-300 hover:bg-slate-700';
-          }
+          btn.className = k === tab
+            ? 'tab-btn px-3 py-1 rounded bg-sky-600 text-white font-medium'
+            : 'tab-btn btn-app px-3 py-1 rounded';
         });
       }
 
@@ -685,18 +726,17 @@
         const btn = document.getElementById(btnId);
         const input = document.getElementById(inputId);
         const drop = document.getElementById(dropId);
-
         btn.addEventListener('click', () => input.click());
 
         const readFile = (file) => {
           if (!file) return;
           const reader = new FileReader();
           reader.onload = () => {
+            const content = String(reader.result || '');
             document.getElementById(nameId).value = file.name;
-            document.getElementById(textId).value = String(reader.result || '');
+            document.getElementById(textId).value = content;
             input.value = '';
-            const lineCount = String(reader.result || '').split('\n').length;
-            if (lineCount > 80) {
+            if (content.split('\n').length > 80) {
               document.getElementById('inputsSection').classList.add('hidden');
               document.getElementById('btnToggleInputs').textContent = 'Expand Inputs';
             }
@@ -706,35 +746,18 @@
           reader.readAsText(file);
         };
 
-        input.addEventListener('change', () => readFile(input.files && input.files[0]));
-
-        ['dragenter', 'dragover'].forEach(ev => {
-          drop.addEventListener(ev, e => {
-            e.preventDefault();
-            drop.classList.add('drag-over');
-          });
-        });
-        ['dragleave', 'drop'].forEach(ev => {
-          drop.addEventListener(ev, e => {
-            e.preventDefault();
-            drop.classList.remove('drag-over');
-          });
-        });
-        drop.addEventListener('drop', e => {
-          const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-          readFile(file);
-        });
+        input.addEventListener('change', () => readFile(input.files?.[0]));
+        ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag-over'); }));
+        ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag-over'); }));
+        drop.addEventListener('drop', e => readFile(e.dataTransfer?.files?.[0]));
       }
 
       function downloadFile(filename, content, mime) {
         const blob = new Blob([content], { type: mime });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        a.href = url; a.download = filename;
+        document.body.appendChild(a); a.click(); a.remove();
         URL.revokeObjectURL(url);
       }
 
@@ -746,49 +769,29 @@
           showToast('Add a Gemini API key first');
           return;
         }
-
         const changedRows = state.rows.filter(r => r.kind !== 'eq').slice(0, 40);
-        if (!changedRows.length) {
-          showToast('No changed lines to annotate');
-          return;
-        }
+        if (!changedRows.length) { showToast('No changed lines to annotate'); return; }
 
         const btn = document.getElementById('btnAiAnnotate');
-        btn.disabled = true;
-        btn.textContent = 'Annotating...';
-
+        btn.disabled = true; btn.textContent = 'Annotating...';
         try {
-          const payload = changedRows.map(r => ({
-            key: r.key,
-            kind: r.kind,
-            a: r.aText,
-            b: r.bText
-          }));
-
           const res = await fetch(
             `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
             {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
-                contents: [{
-                  parts: [{
-                    text: `Analyze these file diff entries and return strict JSON with {"summary":"string","notes":[{"key":"string","tag":"Review|Risk|Question|Approved","text":"string"}]}. Entries: ${JSON.stringify(payload)}`
-                  }]
-                }],
+                contents: [{ parts: [{ text: `Analyze these file diff entries and return strict JSON with {"summary":"string","notes":[{"key":"string","tag":"Review|Risk|Question|Approved","text":"string"}]}. Entries: ${JSON.stringify(changedRows.map(r => ({ key: r.key, kind: r.kind, a: r.aText, b: r.bText })))}` }] }],
                 generationConfig: { responseMimeType: 'application/json' }
               })
             }
           );
-
           const data = await res.json();
-          const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-          const parsed = JSON.parse(rawText);
-
+          const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
           state.aiSummary = parsed.summary || 'AI analysis completed.';
           if (Array.isArray(parsed.notes)) {
             parsed.notes.forEach(n => {
-              if (!n || !n.key || !n.text) return;
+              if (!n?.key || !n?.text) return;
               state.notes[n.key] = state.notes[n.key] || [];
               state.notes[n.key].push({ tag: n.tag || 'AI Insight', text: n.text });
             });
@@ -799,26 +802,25 @@
         } catch (err) {
           showToast('AI request failed: ' + (err.message || 'Check API key'));
         } finally {
-          btn.disabled = false;
-          btn.textContent = '✦ AI Annotate';
+          btn.disabled = false; btn.textContent = '✦ AI Annotate';
         }
       }
 
       document.addEventListener('DOMContentLoaded', () => {
+        applyTheme(state.theme);
+        document.getElementById('btnThemeToggle').addEventListener('click', () => {
+          applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+          showToast(state.theme === 'light' ? 'Switched to Daylight mode' : 'Switched to Night mode');
+        });
+
         bindFileUpload('btnUploadA', 'fileInputA', 'nameA', 'textA', 'dropZoneA');
         bindFileUpload('btnUploadB', 'fileInputB', 'nameB', 'textB', 'dropZoneB');
 
-        // Samples dropdown
         const samplesBtn = document.getElementById('btnSamples');
         const samplesMenu = document.getElementById('samplesMenu');
-        samplesBtn.addEventListener('click', e => {
-          e.stopPropagation();
-          samplesMenu.classList.toggle('hidden');
-        });
+        samplesBtn.addEventListener('click', e => { e.stopPropagation(); samplesMenu.classList.toggle('hidden'); });
         document.addEventListener('click', e => {
-          if (!document.getElementById('samplesContainer').contains(e.target)) {
-            samplesMenu.classList.add('hidden');
-          }
+          if (!document.getElementById('samplesContainer').contains(e.target)) samplesMenu.classList.add('hidden');
         });
         document.querySelectorAll('.sample-item').forEach(btn => {
           btn.addEventListener('click', e => {
@@ -835,26 +837,18 @@
           });
         });
 
-        // Toolbar actions
         document.getElementById('btnSwap').addEventListener('click', () => {
-          const nameA = document.getElementById('nameA');
-          const nameB = document.getElementById('nameB');
-          const textA = document.getElementById('textA');
-          const textB = document.getElementById('textB');
           [nameA.value, nameB.value] = [nameB.value, nameA.value];
           [textA.value, textB.value] = [textB.value, textA.value];
           renderAll();
         });
-
         document.getElementById('btnClear').addEventListener('click', () => {
           document.getElementById('textA').value = '';
           document.getElementById('textB').value = '';
           renderAll();
         });
-
         document.getElementById('btnToggleInputs').addEventListener('click', () => {
-          const sec = document.getElementById('inputsSection');
-          const hidden = sec.classList.toggle('hidden');
+          const hidden = document.getElementById('inputsSection').classList.toggle('hidden');
           document.getElementById('btnToggleInputs').textContent = hidden ? 'Expand Inputs' : 'Collapse Inputs';
         });
 
@@ -877,18 +871,15 @@
           vp.scrollTop = ratio * (vp.scrollHeight - vp.clientHeight);
         });
 
-        // Delegated inline note interactions
         document.getElementById('diffViewport').addEventListener('click', e => {
           const noteBtn = e.target.closest('.note-btn');
           if (noteBtn) {
             const key = noteBtn.dataset.noteKey;
             state.activeNoteEditorKey = state.activeNoteEditorKey === key ? null : key;
             renderAll();
-            const input = document.querySelector(`[data-note-input="${CSS.escape(key)}"]`);
-            if (input) input.focus();
+            document.querySelector(`[data-note-input="${CSS.escape(key)}"]`)?.focus();
             return;
           }
-
           const saveBtn = e.target.closest('.save-note-btn');
           if (saveBtn) {
             const key = saveBtn.dataset.saveKey;
@@ -899,27 +890,17 @@
             state.notes[key] = state.notes[key] || [];
             state.notes[key].push({ tag: tagSel?.value || 'Review', text });
             state.activeNoteEditorKey = null;
-            saveNotes();
-            renderAll();
+            saveNotes(); renderAll();
             return;
           }
-
-          const cancelBtn = e.target.closest('.cancel-note-btn');
-          if (cancelBtn) {
-            state.activeNoteEditorKey = null;
-            renderAll();
-            return;
-          }
-
+          if (e.target.closest('.cancel-note-btn')) { state.activeNoteEditorKey = null; renderAll(); return; }
           const delBtn = e.target.closest('.del-note-btn');
           if (delBtn) {
-            const key = delBtn.dataset.delKey;
-            const idx = Number(delBtn.dataset.delIdx);
+            const key = delBtn.dataset.delKey, idx = Number(delBtn.dataset.delIdx);
             if (state.notes[key]) {
               state.notes[key].splice(idx, 1);
               if (!state.notes[key].length) delete state.notes[key];
-              saveNotes();
-              renderAll();
+              saveNotes(); renderAll();
             }
           }
         });
@@ -927,42 +908,30 @@
         document.getElementById('diffViewport').addEventListener('keydown', e => {
           if (e.key === 'Enter' && e.target.matches('.note-text-input')) {
             e.preventDefault();
-            const key = e.target.dataset.noteInput;
-            const saveBtn = document.querySelector(`[data-save-key="${CSS.escape(key)}"]`);
-            if (saveBtn) saveBtn.click();
+            document.querySelector(`[data-save-key="${CSS.escape(e.target.dataset.noteInput)}"]`)?.click();
           }
         });
 
-        // Exports
         document.getElementById('btnExportMd').addEventListener('click', () => {
-          const nameA = document.getElementById('nameA').value || 'File A';
-          const nameB = document.getElementById('nameB').value || 'File B';
-          const lines = [`# DiffLens Review Report`, `- **File A:** ${nameA}`, `- **File B:** ${nameB}`, ''];
-          if (state.aiSummary) lines.push(`## AI Summary`, state.aiSummary, '');
+          const lines = [`# DiffLens Review Report`, `- **File A:** ${nameA.value || 'File A'}`, `- **File B:** ${nameB.value || 'File B'}`, ''];
+          if (state.aiSummary) lines.push('## AI Summary', state.aiSummary, '');
           lines.push('## Inline Notes');
-          Object.entries(state.notes).forEach(([k, arr]) => {
-            arr.forEach(n => lines.push(`- \`${k}\` **[${n.tag}]**: ${n.text}`));
-          });
+          Object.entries(state.notes).forEach(([k, arr]) => arr.forEach(n => lines.push(`- \`${k}\` **[${n.tag}]**: ${n.text}`)));
           downloadFile('difflens-report.md', lines.join('\n'), 'text/markdown');
         });
 
         document.getElementById('btnExportHtml').addEventListener('click', () => {
-          const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Diff Report</title></head><body style="font-family:monospace;background:#0f172a;color:#e2e8f0;padding:24px;"><h2>DiffLens Report</h2><pre>${escapeHtml(JSON.stringify({ summary: state.aiSummary, notes: state.notes }, null, 2))}</pre></body></html>`;
-          downloadFile('difflens-report.html', html, 'text/html');
+          downloadFile('difflens-report.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Diff Report</title></head><body style="font-family:monospace;padding:24px;"><h2>DiffLens Report</h2><pre>${escapeHtml(JSON.stringify({ summary: state.aiSummary, notes: state.notes }, null, 2))}</pre></body></html>`, 'text/html');
         });
 
-        // AI & API Key Modal
         document.getElementById('btnAiAnnotate').addEventListener('click', runAiAnnotate);
         document.getElementById('btnApiModal').addEventListener('click', () => {
           document.getElementById('apiKeyInput').value = localStorage.getItem(STORAGE_KEY_API) || '';
           document.getElementById('apiModal').classList.remove('hidden');
         });
-        document.getElementById('btnCloseModal').addEventListener('click', () => {
-          document.getElementById('apiModal').classList.add('hidden');
-        });
+        document.getElementById('btnCloseModal').addEventListener('click', () => document.getElementById('apiModal').classList.add('hidden'));
         document.getElementById('btnSaveApiKey').addEventListener('click', () => {
-          const val = document.getElementById('apiKeyInput').value.trim();
-          localStorage.setItem(STORAGE_KEY_API, val);
+          localStorage.setItem(STORAGE_KEY_API, document.getElementById('apiKeyInput').value.trim());
           document.getElementById('apiModal').classList.add('hidden');
           showToast('Saved Gemini API key locally');
         });
@@ -972,7 +941,6 @@
           showToast('Cleared Gemini API key');
         });
 
-        // Load initial SQL sample
         const s = SAMPLES.sql;
         document.getElementById('nameA').value = s.nameA;
         document.getElementById('nameB').value = s.nameB;
