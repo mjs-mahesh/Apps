@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en" class="light">
 <head>
@@ -76,9 +77,20 @@
     .diff-row:hover .add-note-trigger {
       opacity: 1;
     }
+    .split-pane-scroll {
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .diff-cell-wrap {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .diff-cell-nowrap {
+      white-space: pre;
+    }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans transition-colors duration-200">
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 h-screen overflow-hidden flex flex-col font-sans transition-colors duration-200">
 
   <!-- Toast Notification Banner -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden transform transition-all duration-300 translate-y-2 opacity-0">
@@ -88,123 +100,59 @@
     </div>
   </div>
 
-  <!-- GitHub Pages & BYOK Gemini API Settings Modal -->
-  <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/60 backdrop-blur-sm p-4">
-    <div class="w-full max-w-lg rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-xl bg-indigo-50 dark:bg-indigo-950 text-indigo-600 dark:text-indigo-400 flex items-center justify-center">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 5.25a3 3 0 013 3m3 0a6 6 0 01-7.029 5.912c-.563-.097-1.159.026-1.563.43L10.5 17.25H8.25v2.25H6v2.25H2.25v-2.818c0-.597.237-1.17.659-1.591l6.499-6.499c.404-.404.527-1 .43-1.563A6 6 0 1121.75 8.25z" />
-            </svg>
-          </div>
-          <div>
-            <h3 class="text-sm font-bold text-slate-900 dark:text-white">GitHub Pages &amp; Gemini AI Settings</h3>
-            <p class="text-xs text-slate-500 dark:text-slate-400">100% static client-side app — your API key never leaves your browser.</p>
-          </div>
-        </div>
-        <button id="close-settings-btn" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
-        </button>
-      </div>
-
-      <div class="p-5 space-y-4 text-xs sm:text-sm">
-        <div class="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 p-3.5 text-xs text-emerald-900 dark:text-emerald-200 space-y-1">
-          <p class="font-semibold flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-            Works Offline &amp; on GitHub Pages Out-of-the-Box
-          </p>
-          <p class="opacity-90">Save this single <code class="font-mono bg-emerald-100/80 dark:bg-emerald-900/60 px-1 py-0.5 rounded">index.html</code> file into any GitHub repository and enable GitHub Pages. All diffing, manual inline notes, and report exports work completely offline without an API key.</p>
-        </div>
-
-        <div class="space-y-1.5">
-          <label for="byok-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Optional Gemini API Key (Stored in Browser <code class="font-mono">localStorage</code>)
-          </label>
-          <div class="flex gap-2">
-            <input id="byok-input" type="password" placeholder="AIzaSy..." class="flex-1 px-3 py-2 rounded-xl text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
-            <button id="toggle-key-vis" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-              Show
-            </button>
-          </div>
-          <p class="text-[11px] text-slate-500 dark:text-slate-400">
-            Enables <strong>AI Auto-Annotate Inline Notes</strong> and <strong>Semantic Summary</strong> when hosted on GitHub Pages. Get a free key from Google AI Studio.
-          </p>
-        </div>
-
-        <div class="space-y-1.5">
-          <label for="reviewer-name-input" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-            Default Reviewer Name (for Inline Notes)
-          </label>
-          <input id="reviewer-name-input" type="text" placeholder="e.g., Reviewer" class="w-full px-3 py-2 rounded-xl text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/40" />
-        </div>
-      </div>
-
-      <div class="px-5 py-3.5 bg-slate-50 dark:bg-slate-900/80 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
-        <button id="clear-key-btn" type="button" class="px-3 py-2 rounded-xl text-xs font-medium text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-950/50 transition">
-          Remove Stored Key
-        </button>
-        <div class="flex items-center gap-2">
-          <button id="download-self-btn" type="button" title="Download this standalone index.html file for GitHub Pages" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-200/80 hover:bg-slate-300/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 transition">
-            Download index.html
-          </button>
-          <button id="save-settings-btn" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
-            Save Settings
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Top Navigation Header -->
-  <header class="sticky top-0 z-30 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/90 dark:bg-slate-900/90 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+  <!-- Top Navigation Header (Full Edge-to-Edge, Compact 48px) -->
+  <header class="shrink-0 border-b border-slate-200/80 dark:border-slate-800/80 bg-white dark:bg-slate-900 z-30">
+    <div class="w-full px-3 sm:px-4 h-12 flex items-center justify-between gap-2">
       <!-- Brand & GitHub Pages Badge -->
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
           </svg>
         </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">
-              DiffLens AI
-            </h1>
-            <span class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              GitHub Pages Ready
-            </span>
-          </div>
-          <p class="text-xs text-slate-500 dark:text-slate-400 hidden md:block">Compare two files with inline review notes &amp; optional Gemini AI insights</p>
+        <div class="flex items-center gap-2 min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">
+            DiffLens AI
+          </h1>
+          <span class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/70">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+            GitHub Pages Ready
+          </span>
         </div>
       </div>
 
       <!-- Header Actions -->
-      <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Collapse / Expand Input Editors Toggle -->
+        <button id="toggle-inputs-btn" type="button" title="Collapse or expand top file editors for maximum diff space" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+          <svg id="toggle-inputs-icon" class="w-3.5 h-3.5 text-indigo-500 transition-transform" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+          </svg>
+          <span id="toggle-inputs-label">Collapse Inputs</span>
+        </button>
+
         <!-- Sample Dropdown -->
         <div class="relative">
-          <button id="sample-menu-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
-            <svg class="w-4 h-4 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <button id="sample-menu-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+            <svg class="w-3.5 h-3.5 text-indigo-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
             </svg>
             <span class="hidden sm:inline">Samples</span>
-            <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
-            </svg>
           </button>
-          <div id="sample-menu" class="hidden absolute right-0 mt-2 w-64 rounded-2xl shadow-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 py-1.5 z-40">
-            <button data-sample="code" class="sample-choice w-full text-left px-4 py-2.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/80 transition flex flex-col gap-0.5">
+          <div id="sample-menu" class="hidden absolute right-0 mt-1.5 w-64 rounded-xl shadow-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 py-1.5 z-40">
+            <button data-sample="code" class="sample-choice w-full text-left px-4 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/80 transition flex flex-col gap-0.5">
               <span class="font-semibold text-slate-900 dark:text-slate-100">API Auth Middleware (JS)</span>
               <span class="text-slate-500 dark:text-slate-400">Security fix, token expiry &amp; rate limit</span>
             </button>
-            <button data-sample="config" class="sample-choice w-full text-left px-4 py-2.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/80 transition flex flex-col gap-0.5">
+            <button data-sample="sql" class="sample-choice w-full text-left px-4 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/80 transition flex flex-col gap-0.5">
+              <span class="font-semibold text-slate-900 dark:text-slate-100">PL/SQL Stored Procedure (SQL)</span>
+              <span class="text-slate-500 dark:text-slate-400">Provider ID filter, join condition &amp; cursor</span>
+            </button>
+            <button data-sample="config" class="sample-choice w-full text-left px-4 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/80 transition flex flex-col gap-0.5">
               <span class="font-semibold text-slate-900 dark:text-slate-100">Deployment Config (JSON)</span>
               <span class="text-slate-500 dark:text-slate-400">Database pool, SSL &amp; Redis cache</span>
             </button>
-            <button data-sample="contract" class="sample-choice w-full text-left px-4 py-2.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/80 transition flex flex-col gap-0.5">
+            <button data-sample="contract" class="sample-choice w-full text-left px-4 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/80 transition flex flex-col gap-0.5">
               <span class="font-semibold text-slate-900 dark:text-slate-100">Service Level Agreement (MD)</span>
               <span class="text-slate-500 dark:text-slate-400">Uptime SLA, liability cap &amp; notice period</span>
             </button>
@@ -212,25 +160,25 @@
         </div>
 
         <!-- Swap A/B -->
-        <button id="swap-btn" type="button" title="Swap File A and File B" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
+        <button id="swap-btn" type="button" title="Swap File A and File B" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 21L3 16.5m0 0L7.5 12M3 16.5h13.5m0-13.5L21 7.5m0 0L16.5 12M21 7.5H7.5" />
           </svg>
         </button>
 
         <!-- Clear -->
-        <button id="clear-btn" type="button" class="px-2.5 py-2 rounded-xl text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-300 dark:hover:text-rose-400 dark:hover:bg-rose-950/50 transition">
+        <button id="clear-btn" type="button" class="px-2 py-1.5 rounded-lg text-xs font-medium text-slate-600 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-300 dark:hover:text-rose-400 dark:hover:bg-rose-950/50 transition">
           Clear
         </button>
 
         <!-- API Key / GitHub Pages Settings -->
-        <button id="open-settings-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 transition">
+        <button id="open-settings-btn" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/70 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200/70 dark:border-indigo-800/60 transition">
           <span id="key-status-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          <span>API Key / Host</span>
+          <span class="hidden sm:inline">API Key / Host</span>
         </button>
 
         <!-- Theme Toggle -->
-        <button id="theme-toggle" type="button" aria-label="Toggle theme" class="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+        <button id="theme-toggle" type="button" aria-label="Toggle theme" class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
           <svg class="w-4 h-4 hidden dark:block text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386l-1.591 1.591M21 12h-2.25m-.386 6.364l-1.591-1.591M12 18.75V21m-4.773-4.227l-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0z" />
           </svg>
@@ -242,93 +190,93 @@
     </div>
   </header>
 
-  <!-- Main Single-Page Workspace -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+  <!-- Full-Viewport Edge-to-Edge Workspace -->
+  <main class="flex-1 min-h-0 w-full flex flex-col">
 
-    <!-- Top Section: Dual File Inputs (File A & File B) -->
-    <section aria-label="Dual File Input Workspace" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+    <!-- Collapsible Top Section: Dual File Inputs (File A & File B) -->
+    <section id="dual-inputs-section" aria-label="Dual File Input Workspace" class="shrink-0 w-full grid grid-cols-1 lg:grid-cols-2 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
       <!-- File A Card -->
-      <div id="dropzone-a" class="relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm transition-all focus-within:ring-2 focus-within:ring-indigo-500/40">
-        <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-900/50 rounded-t-2xl">
+      <div id="dropzone-a" class="relative border-b lg:border-b-0 lg:border-r border-slate-200 dark:border-slate-800 flex flex-col">
+        <div class="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-slate-900">
           <div class="flex items-center gap-2 min-w-0">
             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300">File A</span>
-            <input id="filename-a" type="text" value="original_file.txt" aria-label="Original file name" class="font-mono text-xs sm:text-sm font-semibold bg-transparent border-none focus:outline-none focus:ring-0 text-slate-800 dark:text-slate-100 truncate w-40 sm:w-52" />
-            <span id="meta-a" class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">0 lines</span>
+            <input id="filename-a" type="text" value="original_file.txt" aria-label="Original file name" class="font-mono text-xs font-semibold bg-transparent border-none focus:outline-none focus:ring-0 text-slate-800 dark:text-slate-100 truncate w-44 sm:w-64" />
+            <span id="meta-a" class="text-[11px] text-slate-400 dark:text-slate-500">0 lines</span>
           </div>
-          <label for="file-input-a" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700 transition">
+          <label for="file-input-a" class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-white dark:bg-slate-800 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700 transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
             </svg>
-            <span>Upload File A</span>
+            <span>Upload A</span>
           </label>
-          <input id="file-input-a" type="file" class="hidden" accept=".txt,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.rb,.php,.html,.css,.json,.xml,.yaml,.yml,.md,.csv,.sql,.sh,.env,.log,.ini,.toml" />
+          <input id="file-input-a" type="file" class="hidden" accept=".txt,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.rb,.php,.html,.css,.json,.xml,.yaml,.yml,.md,.csv,.sql,.sh,.env,.log,.ini,.toml,.pls,.plb,.pkb,.pks" />
         </div>
         <div class="relative">
-          <textarea id="editor-a" rows="7" spellcheck="false" placeholder="Paste original File A text here, or drag & drop a file..." class="w-full p-3.5 bg-transparent font-mono text-xs sm:text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none resize-y"></textarea>
-          <div id="overlay-a" class="pointer-events-none hidden absolute inset-0 bg-indigo-500/10 dark:bg-indigo-500/20 border-2 border-dashed border-indigo-500 rounded-b-2xl flex items-center justify-center">
-            <span class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 text-xs font-semibold text-indigo-600 dark:text-indigo-300 shadow">Drop Original File A</span>
+          <textarea id="editor-a" rows="4" spellcheck="false" placeholder="Paste original File A text here, or drag & drop a file..." class="w-full px-3 py-2 bg-transparent font-mono text-xs leading-5 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none resize-y"></textarea>
+          <div id="overlay-a" class="pointer-events-none hidden absolute inset-0 bg-indigo-500/10 dark:bg-indigo-500/20 border-2 border-dashed border-indigo-500 flex items-center justify-center">
+            <span class="px-3 py-1 rounded-lg bg-white dark:bg-slate-900 text-xs font-semibold text-indigo-600 dark:text-indigo-300 shadow">Drop Original File A</span>
           </div>
         </div>
       </div>
 
       <!-- File B Card -->
-      <div id="dropzone-b" class="relative rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm transition-all focus-within:ring-2 focus-within:ring-indigo-500/40">
-        <div class="px-4 py-2.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/50 dark:bg-slate-900/50 rounded-t-2xl">
+      <div id="dropzone-b" class="relative flex flex-col">
+        <div class="px-3 py-1.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2 bg-slate-50/80 dark:bg-slate-900">
           <div class="flex items-center gap-2 min-w-0">
             <span class="px-1.5 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">File B</span>
-            <input id="filename-b" type="text" value="modified_file.txt" aria-label="Modified file name" class="font-mono text-xs sm:text-sm font-semibold bg-transparent border-none focus:outline-none focus:ring-0 text-slate-800 dark:text-slate-100 truncate w-40 sm:w-52" />
-            <span id="meta-b" class="text-[11px] text-slate-400 dark:text-slate-500 hidden sm:inline">0 lines</span>
+            <input id="filename-b" type="text" value="modified_file.txt" aria-label="Modified file name" class="font-mono text-xs font-semibold bg-transparent border-none focus:outline-none focus:ring-0 text-slate-800 dark:text-slate-100 truncate w-44 sm:w-64" />
+            <span id="meta-b" class="text-[11px] text-slate-400 dark:text-slate-500">0 lines</span>
           </div>
-          <label for="file-input-b" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700 transition">
+          <label for="file-input-b" class="cursor-pointer inline-flex items-center gap-1 px-2 py-1 rounded-md text-xs font-medium bg-white dark:bg-slate-800 hover:bg-indigo-50 text-slate-700 hover:text-indigo-600 dark:text-slate-300 dark:hover:text-indigo-300 border border-slate-200/80 dark:border-slate-700 transition">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
             </svg>
-            <span>Upload File B</span>
+            <span>Upload B</span>
           </label>
-          <input id="file-input-b" type="file" class="hidden" accept=".txt,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.rb,.php,.html,.css,.json,.xml,.yaml,.yml,.md,.csv,.sql,.sh,.env,.log,.ini,.toml" />
+          <input id="file-input-b" type="file" class="hidden" accept=".txt,.js,.jsx,.ts,.tsx,.py,.java,.c,.cpp,.cs,.go,.rs,.rb,.php,.html,.css,.json,.xml,.yaml,.yml,.md,.csv,.sql,.sh,.env,.log,.ini,.toml,.pls,.plb,.pkb,.pks" />
         </div>
         <div class="relative">
-          <textarea id="editor-b" rows="7" spellcheck="false" placeholder="Paste modified File B text here, or drag & drop a file..." class="w-full p-3.5 bg-transparent font-mono text-xs sm:text-[13px] leading-relaxed text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none resize-y"></textarea>
-          <div id="overlay-b" class="pointer-events-none hidden absolute inset-0 bg-indigo-500/10 dark:bg-indigo-500/20 border-2 border-dashed border-indigo-500 rounded-b-2xl flex items-center justify-center">
-            <span class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900 text-xs font-semibold text-indigo-600 dark:text-indigo-300 shadow">Drop Modified File B</span>
+          <textarea id="editor-b" rows="4" spellcheck="false" placeholder="Paste modified File B text here, or drag & drop a file..." class="w-full px-3 py-2 bg-transparent font-mono text-xs leading-5 text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-600 focus:outline-none resize-y"></textarea>
+          <div id="overlay-b" class="pointer-events-none hidden absolute inset-0 bg-indigo-500/10 dark:bg-indigo-500/20 border-2 border-dashed border-indigo-500 flex items-center justify-center">
+            <span class="px-3 py-1 rounded-lg bg-white dark:bg-slate-900 text-xs font-semibold text-indigo-600 dark:text-indigo-300 shadow">Drop Modified File B</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Below Tabbed Differences & Inline Notes Section -->
-    <section aria-label="Comparison Tabs and Inline Notes" class="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm overflow-hidden">
+    <!-- Below Tabbed Differences & Inline Notes Section (Expands to Fill Remaining Screen) -->
+    <section aria-label="Comparison Tabs and Inline Notes" class="flex-1 min-h-0 w-full flex flex-col bg-white dark:bg-slate-900">
 
       <!-- Tab Navigation Header & AI Action Bar -->
-      <div class="px-4 pt-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div class="shrink-0 px-3 sm:px-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50/90 dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2">
         <!-- Tabs -->
         <nav class="flex items-center gap-1 overflow-x-auto" role="tablist">
-          <button id="tab-split" role="tab" aria-selected="true" data-tab="split" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 whitespace-nowrap transition flex items-center gap-2">
+          <button id="tab-split" role="tab" aria-selected="true" data-tab="split" class="tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 whitespace-nowrap transition flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 4.5v15m6-15v15m-10.875 0h15.75c.621 0 1.125-.504 1.125-1.125V5.625c0-.621-.504-1.125-1.125-1.125H4.125C3.504 4.5 3 5.004 3 5.625v12.75c0 .621.504 1.125 1.125 1.125z" />
             </svg>
             <span>Side-by-Side Diff &amp; Inline Notes</span>
           </button>
 
-          <button id="tab-unified" role="tab" aria-selected="false" data-tab="unified" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+          <button id="tab-unified" role="tab" aria-selected="false" data-tab="unified" class="tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 whitespace-nowrap transition flex items-center gap-1.5">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" />
             </svg>
             <span>Unified Diff &amp; Inline Notes</span>
           </button>
 
-          <button id="tab-notes" role="tab" aria-selected="false" data-tab="notes" class="tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2">
+          <button id="tab-notes" role="tab" aria-selected="false" data-tab="notes" class="tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 whitespace-nowrap transition flex items-center gap-1.5">
             <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 01.865-.501 48.172 48.172 0 003.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0012 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018z" />
             </svg>
             <span>All Inline Notes &amp; AI Summary</span>
-            <span id="notes-badge-count" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">0</span>
+            <span id="notes-badge-count" class="px-1.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300">0</span>
           </button>
         </nav>
 
         <!-- Primary AI & Export Actions -->
-        <div class="flex flex-wrap items-center gap-2 pb-2.5 lg:pb-2">
-          <button id="ai-annotate-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-sm transition disabled:opacity-60">
+        <div class="flex items-center gap-2 py-1.5">
+          <button id="ai-annotate-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 shadow-sm transition disabled:opacity-60">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
             </svg>
@@ -336,18 +284,18 @@
           </button>
 
           <div class="relative">
-            <button id="export-menu-btn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
+            <button id="export-menu-btn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition">
               <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" />
               </svg>
-              <span>Export Report</span>
+              <span>Export</span>
             </button>
-            <div id="export-menu" class="hidden absolute right-0 mt-2 w-56 rounded-2xl shadow-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 py-1.5 z-40">
-              <button id="export-html-btn" type="button" class="w-full text-left px-4 py-2.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition flex flex-col gap-0.5">
+            <div id="export-menu" class="hidden absolute right-0 mt-1.5 w-56 rounded-xl shadow-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 py-1.5 z-40">
+              <button id="export-html-btn" type="button" class="w-full text-left px-4 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition flex flex-col gap-0.5">
                 <span class="font-semibold text-slate-900 dark:text-slate-100">Download HTML Review Report</span>
                 <span class="text-slate-500 dark:text-slate-400">Self-contained diff + inline notes</span>
               </button>
-              <button id="export-md-btn" type="button" class="w-full text-left px-4 py-2.5 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition flex flex-col gap-0.5">
+              <button id="export-md-btn" type="button" class="w-full text-left px-4 py-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800 transition flex flex-col gap-0.5">
                 <span class="font-semibold text-slate-900 dark:text-slate-100">Copy Markdown Review Report</span>
                 <span class="text-slate-500 dark:text-slate-400">Ready for GitHub PRs or issues</span>
               </button>
@@ -356,45 +304,69 @@
         </div>
       </div>
 
-      <!-- Diff Metrics & Filter Toolbar -->
-      <div class="px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col md:flex-row md:items-center justify-between gap-2.5">
-        <!-- Metrics -->
-        <div class="flex flex-wrap items-center gap-2 text-xs font-medium">
-          <span id="stat-added" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">+0 added</span>
-          <span id="stat-removed" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60">-0 removed</span>
-          <span id="stat-unchanged" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300">0 unchanged</span>
-          <span id="stat-similarity" class="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">100% match</span>
-          <span class="text-[11px] text-slate-400 dark:text-slate-500 hidden xl:inline ml-1">Tip: Click <strong class="text-amber-600 dark:text-amber-400">+ Note</strong> on any line to attach an inline comment.</span>
+      <!-- Diff Metrics, Navigation & Ergonomic Controls Toolbar -->
+      <div class="shrink-0 px-3 sm:px-4 py-1.5 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-wrap items-center justify-between gap-2">
+        <!-- Left: Metrics & Prev/Next Change Navigator -->
+        <div class="flex flex-wrap items-center gap-1.5 text-xs font-medium">
+          <span id="stat-added" class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300 border border-emerald-200/70 dark:border-emerald-800/60">+0</span>
+          <span id="stat-removed" class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 dark:bg-rose-950/70 dark:text-rose-300 border border-rose-200/70 dark:border-rose-800/60">-0</span>
+          <span id="stat-unchanged" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300 hidden sm:inline">0 unchanged</span>
+          <span id="stat-similarity" class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 dark:bg-indigo-950/70 dark:text-indigo-300">100%</span>
+
+          <div class="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-1"></div>
+
+          <!-- Change Hunk Stepper -->
+          <div class="inline-flex items-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 overflow-hidden">
+            <button id="prev-change-btn" type="button" title="Previous Change (Alt+Up)" class="px-2 py-1 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1">
+              <span>&#9650; Prev</span>
+            </button>
+            <span id="change-counter" class="px-2 py-1 text-[11px] font-mono text-slate-600 dark:text-slate-300 border-x border-slate-200 dark:border-slate-700">0 / 0</span>
+            <button id="next-change-btn" type="button" title="Next Change (Alt+Down)" class="px-2 py-1 hover:bg-slate-200/70 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition flex items-center gap-1">
+              <span>Next &#9660;</span>
+            </button>
+          </div>
         </div>
 
-        <!-- Filters & Search -->
+        <!-- Right: Wrap Lines, Only Changes, Ignore Whitespace, Search -->
         <div class="flex flex-wrap items-center gap-2">
-          <div class="relative">
-            <input id="diff-search" type="text" placeholder="Filter lines or notes..." class="pl-7 pr-2.5 py-1 rounded-lg text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 w-40 sm:w-48" />
-            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
-            </svg>
-          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none px-2 py-1 rounded-md bg-slate-100/80 dark:bg-slate-800/80 hover:bg-slate-200/70 dark:hover:bg-slate-700 transition" title="Toggle between wrapped lines and synced horizontal scrolling">
+            <input id="wrap-lines-toggle" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Wrap lines</span>
+          </label>
 
-          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            <input id="only-diffs" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <span>Only changes</span>
+          </label>
+
+          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none px-2 py-1 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 transition">
             <input id="ignore-whitespace" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
             <span>Ignore whitespace</span>
           </label>
 
-          <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 cursor-pointer select-none px-2 py-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-            <input id="only-diffs" type="checkbox" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
-            <span>Only changes</span>
-          </label>
+          <div class="relative">
+            <input id="diff-search" type="text" placeholder="Filter lines or notes..." class="pl-7 pr-2.5 py-1 rounded-md text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500/40 w-40 sm:w-52" />
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
         </div>
       </div>
 
-      <!-- TAB PANEL 1 & 2: Diff Viewer with Embedded Inline Notes -->
-      <div id="panel-diff" class="overflow-x-auto max-h-[640px] overflow-y-auto font-mono text-xs sm:text-[13px] leading-6">
-        <!-- Dynamically rendered diff table + inline notes -->
+      <!-- TAB PANEL 1 & 2: Full-Height Dual-Pane Diff Viewer + Right-Edge Minimap -->
+      <div id="panel-diff-wrapper" class="flex-1 min-h-0 w-full flex relative overflow-hidden">
+        <div id="panel-diff" class="flex-1 min-w-0 h-full overflow-y-auto overflow-x-hidden font-mono text-xs sm:text-[13px] leading-5">
+          <!-- Dynamically rendered side-by-side or unified diff -->
+        </div>
+
+        <!-- Vertical Diff Minimap / Change Overview Bar -->
+        <div id="diff-minimap" title="Click anywhere on minimap to jump to that section of the file" class="w-3.5 sm:w-4 shrink-0 h-full bg-slate-100 dark:bg-slate-900 border-l border-slate-200 dark:border-slate-800 relative cursor-pointer select-none">
+          <!-- Colored ticks rendered dynamically -->
+        </div>
       </div>
 
       <!-- TAB PANEL 3: Consolidated Inline Notes Ledger & AI Semantic Summary -->
-      <div id="panel-notes" class="hidden p-5 sm:p-6 space-y-6 bg-slate-50/40 dark:bg-slate-950/40">
+      <div id="panel-notes" class="hidden flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 space-y-6 bg-slate-50/40 dark:bg-slate-950/40">
         <!-- Gemini AI Executive Summary Card -->
         <div class="rounded-2xl border border-indigo-200/80 dark:border-indigo-900/60 bg-white dark:bg-slate-900 p-4 sm:p-5 space-y-3 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -435,30 +407,21 @@
 
   </main>
 
-  <footer class="border-t border-slate-200/70 dark:border-slate-800/70 py-4 px-4 text-center text-xs text-slate-500 dark:text-slate-400">
-    DiffLens AI &bull; Single-File Static App for GitHub Pages &bull; Local Myers/LCS Diff + Inline Review Notes
-  </footer>
-
   <script>
-    // =========================================================================
-    // 1. Environment & BYOK Gemini Configuration (Canvas + GitHub Pages Ready)
-    // =========================================================================
-    const runtimeApiKey = ""; // Automatically injected in Canvas runtime if available
-
-    function getEffectiveApiKey() {
-      if (runtimeApiKey && runtimeApiKey.trim() !== "") return runtimeApiKey.trim();
-      return (localStorage.getItem('difflens_gemini_api_key') || '').trim();
-    }
-
+// ... existing code ... -->
     // =========================================================================
     // 2. Application State & Sample Presets
     // =========================================================================
     const state = {
       activeTab: 'split', // 'split' | 'unified' | 'notes'
+      inputsCollapsed: false,
+      wrapLines: true,
       ignoreWhitespace: false,
       onlyDiffs: false,
       searchQuery: '',
       lastDiffOps: [],
+      changeRowIds: [],
+      currentChangeIdx: -1,
       lastStats: { added: 0, removed: 0, unchanged: 0, similarity: 100 },
       // Map of lineKey -> Array<{ id, tag, author, text, timestamp, lineLabel, snippet }>
       notesByLine: {},
@@ -468,163 +431,7 @@
     };
 
     const NOTE_TAGS = {
-      'Review': {
-        badge: 'bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300 border-amber-200 dark:border-amber-800',
-        cardBorder: 'border-amber-300/80 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/25',
-      },
-      'Issue / Risk': {
-        badge: 'bg-rose-100 text-rose-800 dark:bg-rose-950 dark:text-rose-300 border-rose-200 dark:border-rose-800',
-        cardBorder: 'border-rose-300/80 dark:border-rose-800/70 bg-rose-50/70 dark:bg-rose-950/25',
-      },
-      'Approved': {
-        badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
-        cardBorder: 'border-emerald-300/80 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/25',
-      },
-      'Question': {
-        badge: 'bg-sky-100 text-sky-800 dark:bg-sky-950 dark:text-sky-300 border-sky-200 dark:border-sky-800',
-        cardBorder: 'border-sky-300/80 dark:border-sky-800/70 bg-sky-50/70 dark:bg-sky-950/25',
-      },
-      'AI Insight': {
-        badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800',
-        cardBorder: 'border-indigo-300/80 dark:border-indigo-800/70 bg-indigo-50/70 dark:bg-indigo-950/25',
-      },
-    };
-
-    const SAMPLES = {
-      code: {
-        nameA: 'authMiddleware.v1.js',
-        nameB: 'authMiddleware.v2.js',
-        contentA: `const jwt = require('jsonwebtoken');
-const SECRET_KEY = process.env.JWT_SECRET || 'default-dev-secret';
-
-function verifyToken(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  if (!authHeader) {
-    return res.status(401).json({ error: 'Missing token' });
-  }
-
-  const token = authHeader.split(' ')[1];
-  try {
-    const decoded = jwt.verify(token, SECRET_KEY);
-    req.user = decoded;
-    next();
-  } catch (err) {
-    return res.status(403).json({ error: 'Invalid token' });
-  }
-}
-
-module.exports = { verifyToken };`,
-        contentB: `const jwt = require('jsonwebtoken');
-const { isTokenRevoked } = require('../services/tokenBlacklist');
-
-if (!process.env.JWT_SECRET) {
-  throw new Error('FATAL: JWT_SECRET environment variable must be set.');
-}
-const SECRET_KEY = process.env.JWT_SECRET;
-
-async function verifyToken(req, res, next) {
-  const authHeader = req.headers['authorization'];
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return res.status(401).json({ error: 'Authorization header must use Bearer scheme' });
-  }
-
-  const token = authHeader.slice(7).trim();
-  try {
-    const decoded = jwt.verify(token, SECRET_KEY, { algorithms: ['HS256'] });
-    if (await isTokenRevoked(decoded.jti)) {
-      return res.status(401).json({ error: 'Token has been revoked' });
-    }
-    req.user = { id: decoded.sub, role: decoded.role };
-    next();
-  } catch (err) {
-    const status = err.name === 'TokenExpiredError' ? 401 : 403;
-    return res.status(status).json({ error: err.message });
-  }
-}
-
-module.exports = { verifyToken };`,
-        initialNotes: {
-          'B:4': [
-            {
-              id: 'sample-note-1',
-              tag: 'Approved',
-              author: 'Security Review',
-              text: 'Great hardening: failing fast when JWT_SECRET is missing prevents accidental fallback to a hardcoded dev secret in production.',
-              timestamp: 'Sample Note',
-              lineLabel: 'File B · Line 4',
-              snippet: "if (!process.env.JWT_SECRET) {"
-            }
-          ],
-          'B:18': [
-            {
-              id: 'sample-note-2',
-              tag: 'Issue / Risk',
-              author: 'Architecture Review',
-              text: 'isTokenRevoked() adds a network/Redis lookup on every authenticated request. Ensure Redis timeout & circuit-breaker fallback are configured.',
-              timestamp: 'Sample Note',
-              lineLabel: 'File B · Line 18',
-              snippet: "if (await isTokenRevoked(decoded.jti)) {"
-            }
-          ]
-        }
-      },
-      config: {
-        nameA: 'production.config.v1.json',
-        nameB: 'production.config.v2.json',
-        contentA: `{
-  "service": "checkout-api",
-  "version": "2.4.0",
-  "server": {
-    "port": 8080,
-    "timeoutMs": 5000
-  },
-  "database": {
-    "host": "db-primary.internal",
-    "poolSize": 20,
-    "ssl": false
-  },
-  "features": {
-    "enableOneClickPay": false,
-    "strictInventoryCheck": true
-  }
-}`,
-        contentB: `{
-  "service": "checkout-api",
-  "version": "2.5.0",
-  "server": {
-    "port": 8080,
-    "timeoutMs": 12000,
-    "keepAliveTimeoutMs": 65000
-  },
-  "database": {
-    "host": "db-cluster.internal",
-    "poolSize": 50,
-    "ssl": true,
-    "readReplica": "db-replica-01.internal"
-  },
-  "cache": {
-    "provider": "redis",
-    "ttlSeconds": 300
-  },
-  "features": {
-    "enableOneClickPay": true,
-    "strictInventoryCheck": true
-  }
-}`,
-        initialNotes: {
-          'B:12': [
-            {
-              id: 'sample-cfg-1',
-              tag: 'Review',
-              author: 'Infra Ops',
-              text: 'Verify max_connections on PostgreSQL before raising poolSize from 20 to 50 across all API replicas.',
-              timestamp: 'Sample Note',
-              lineLabel: 'File B · Line 12',
-              snippet: '"poolSize": 50,'
-            }
-          ]
-        }
-      },
+// ... existing code ... -->
       contract: {
         nameA: 'Enterprise_SLA_2025.md',
         nameB: 'Enterprise_SLA_2026.md',
@@ -671,6 +478,64 @@ Either party may terminate for convenience with **60 days** prior written notice
             }
           ]
         }
+      },
+      sql: {
+        nameA: 'get_ppf_dtl_fun_copy.v1.sql',
+        nameB: 'get_ppf_dtl_fun_copy.v2.sql',
+        contentA: `PROCEDURE get_ppf_dtl_fun_copy (
+    ppfId IN VARCHAR,
+    p_res OUT SYS_REFCURSOR
+) AS
+BEGIN
+    OPEN p_res FOR SELECT
+        ppf.prvdr_pra_fclt_id,
+        ppf.prvdr_pra_fclt_seq_nr,
+        pridn.id_type_cd,
+        pridn.id_nr,
+        sfx.dna_sfx_cd
+    FROM prvdr_pra_fclt ppf
+    JOIN prvdr_idn pridn ON pridn.prvdr_id = ppf.prvdr_id
+    LEFT JOIN dna_sfx sfx ON sfx.dna_sfx_id = ppf.dna_sfx_id
+    WHERE ppf.prvdr_pra_fclt_id = ppfId
+      AND pridn.id_type_cd IN ( 'EIN', 'TIN', 'ITIN', 'SSN' )
+      AND pridn.active_in = 'Y'
+      AND sfx.dna_sfx_cd IS NOT NULL;
+END get_ppf_dtl_fun_copy;`,
+        contentB: `PROCEDURE get_ppf_dtl_fun_copy (
+    ppfId IN VARCHAR,
+    p_res OUT SYS_REFCURSOR
+) AS
+BEGIN
+    OPEN p_res FOR SELECT
+        ppf.prvdr_pra_fclt_id,
+        ppf.prvdr_pra_fclt_seq_nr,
+        pridn.id_type_cd,
+        pridn.id_nr,
+        sfx.dna_sfx_cd,
+        ap.audit_ts
+    FROM prvdr_pra_fclt ppf
+    JOIN prvdr_idn pridn ON pridn.prvdr_id = ppf.prvdr_id
+    LEFT JOIN dna_sfx sfx ON sfx.dna_sfx_id = ppf.dna_sfx_id
+    LEFT JOIN fclt_ap ap ON ( ap.prvdr_pra_fclt_id = ppf.prvdr_pra_fclt_id
+                          AND ap.prvdr_pra_fclt_seq_nr = ppf.prvdr_pra_fclt_seq_nr )
+    WHERE ppf.prvdr_pra_fclt_id = ppfId
+      AND pridn.id_type_cd IN ( 'EIN', 'TIN', 'ITIN', 'SSN', 'UNKN' )
+      AND pridn.active_in = 'Y' -- ADDED "UNKN" AS A PART OF ENRC0027252
+      AND ( sfx.dna_sfx_cd IS NOT NULL OR ap.audit_ts >= sysdate - 30 );
+END get_ppf_dtl_fun_copy;`,
+        initialNotes: {
+          'B:18': [
+            {
+              id: 'sample-sql-1',
+              tag: 'Review',
+              author: 'DBA Review',
+              text: 'Verify composite index on fclt_ap(prvdr_pra_fclt_id, prvdr_pra_fclt_seq_nr) to prevent full table scans on large provider datasets.',
+              timestamp: 'Sample Note',
+              lineLabel: 'File B · Line 18',
+              snippet: "AND pridn.id_type_cd IN ( 'EIN', 'TIN', 'ITIN', 'SSN', 'UNKN' )"
+            }
+          ]
+        }
       }
     };
 
@@ -678,6 +543,10 @@ Either party may terminate for convenience with **60 days** prior written notice
     // 3. DOM References
     // =========================================================================
     const el = {
+      dualInputsSection: document.getElementById('dual-inputs-section'),
+      toggleInputsBtn: document.getElementById('toggle-inputs-btn'),
+      toggleInputsIcon: document.getElementById('toggle-inputs-icon'),
+      toggleInputsLabel: document.getElementById('toggle-inputs-label'),
       editorA: document.getElementById('editor-a'),
       editorB: document.getElementById('editor-b'),
       filenameA: document.getElementById('filename-a'),
@@ -690,12 +559,18 @@ Either party may terminate for convenience with **60 days** prior written notice
       dropzoneB: document.getElementById('dropzone-b'),
       overlayA: document.getElementById('overlay-a'),
       overlayB: document.getElementById('overlay-b'),
+      panelDiffWrapper: document.getElementById('panel-diff-wrapper'),
       panelDiff: document.getElementById('panel-diff'),
+      diffMinimap: document.getElementById('diff-minimap'),
       panelNotes: document.getElementById('panel-notes'),
       statAdded: document.getElementById('stat-added'),
       statRemoved: document.getElementById('stat-removed'),
       statUnchanged: document.getElementById('stat-unchanged'),
       statSimilarity: document.getElementById('stat-similarity'),
+      prevChangeBtn: document.getElementById('prev-change-btn'),
+      nextChangeBtn: document.getElementById('next-change-btn'),
+      changeCounter: document.getElementById('change-counter'),
+      wrapLinesToggle: document.getElementById('wrap-lines-toggle'),
       notesBadgeCount: document.getElementById('notes-badge-count'),
       ledgerCount: document.getElementById('ledger-count'),
       notesLedgerList: document.getElementById('notes-ledger-list'),
@@ -786,8 +661,21 @@ Either party may terminate for convenience with **60 days** prior written notice
       el.ledgerCount.textContent = total;
     }
 
+    function setInputsCollapsed(collapsed) {
+      state.inputsCollapsed = collapsed;
+      if (collapsed) {
+        el.dualInputsSection.classList.add('hidden');
+        el.toggleInputsLabel.textContent = 'Expand Inputs';
+        el.toggleInputsIcon.style.transform = 'rotate(180deg)';
+      } else {
+        el.dualInputsSection.classList.remove('hidden');
+        el.toggleInputsLabel.textContent = 'Collapse Inputs';
+        el.toggleInputsIcon.style.transform = 'rotate(0deg)';
+      }
+    }
+
     // =========================================================================
-    // 5. LCS Line Diff & Inline Character Highlight Engine
+    // 5. Fast Patience/LCS Line Diff & Intra-Line Highlight Engine
     // =========================================================================
     function computeLineDiff(textA, textB, ignoreWhitespace = false) {
       const linesA = textA === '' ? [] : textA.replace(/\r\n/g, '\n').split('\n');
@@ -797,58 +685,113 @@ Either party may terminate for convenience with **60 days** prior written notice
       const n = linesA.length;
       const m = linesB.length;
 
-      if (n * m > 2500000) {
-        const ops = [];
-        const maxLen = Math.max(n, m);
-        for (let i = 0; i < maxLen; i++) {
-          const hasA = i < n;
-          const hasB = i < m;
-          if (hasA && hasB && normalize(linesA[i]) === normalize(linesB[i])) {
-            ops.push({ type: 'equal', lineA: i + 1, lineB: i + 1, textA: linesA[i], textB: linesB[i] });
-          } else {
-            if (hasA) ops.push({ type: 'remove', lineA: i + 1, lineB: null, textA: linesA[i], textB: null });
-            if (hasB) ops.push({ type: 'add', lineA: null, lineB: i + 1, textA: null, textB: linesB[i] });
-          }
-        }
-        return ops;
+      // Trim common prefix and suffix first so large files (2,000+ lines) run instantaneously
+      let start = 0;
+      while (start < n && start < m && normalize(linesA[start]) === normalize(linesB[start])) {
+        start++;
+      }
+      let endA = n - 1;
+      let endB = m - 1;
+      while (endA >= start && endB >= start && normalize(linesA[endA]) === normalize(linesB[endB])) {
+        endA--;
+        endB--;
       }
 
-      const dp = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
-      for (let i = n - 1; i >= 0; i--) {
-        const normA = normalize(linesA[i]);
-        for (let j = m - 1; j >= 0; j--) {
-          if (normA === normalize(linesB[j])) {
-            dp[i][j] = 1 + dp[i + 1][j + 1];
-          } else {
-            dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+      const prefixOps = [];
+      for (let k = 0; k < start; k++) {
+        prefixOps.push({ type: 'equal', lineA: k + 1, lineB: k + 1, textA: linesA[k], textB: linesB[k] });
+      }
+
+      const suffixOps = [];
+      for (let k = endA + 1, bIdx = endB + 1; k < n; k++, bIdx++) {
+        suffixOps.push({ type: 'equal', lineA: k + 1, lineB: bIdx + 1, textA: linesA[k], textB: linesB[bIdx] });
+      }
+
+      const midA = linesA.slice(start, endA + 1);
+      const midB = linesB.slice(start, endB + 1);
+      const mn = midA.length;
+      const mm = midB.length;
+      const midOps = [];
+
+      if (mn === 0 && mm === 0) {
+        return prefixOps;
+      }
+
+      if (mn * mm <= 4000000) {
+        const dp = Array.from({ length: mn + 1 }, () => new Uint32Array(mm + 1));
+        for (let i = mn - 1; i >= 0; i--) {
+          const normA = normalize(midA[i]);
+          for (let j = mm - 1; j >= 0; j--) {
+            if (normA === normalize(midB[j])) {
+              dp[i][j] = 1 + dp[i + 1][j + 1];
+            } else {
+              dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+            }
           }
+        }
+
+        let i = 0, j = 0;
+        while (i < mn && j < mm) {
+          if (normalize(midA[i]) === normalize(midB[j])) {
+            midOps.push({ type: 'equal', lineA: start + i + 1, lineB: start + j + 1, textA: midA[i], textB: midB[j] });
+            i++;
+            j++;
+          } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+            midOps.push({ type: 'remove', lineA: start + i + 1, lineB: null, textA: midA[i], textB: null });
+            i++;
+          } else {
+            midOps.push({ type: 'add', lineA: null, lineB: start + j + 1, textA: null, textB: midB[j] });
+            j++;
+          }
+        }
+        while (i < mn) {
+          midOps.push({ type: 'remove', lineA: start + i + 1, lineB: null, textA: midA[i], textB: null });
+          i++;
+        }
+        while (j < mm) {
+          midOps.push({ type: 'add', lineA: null, lineB: start + j + 1, textA: null, textB: midB[j] });
+          j++;
+        }
+      } else {
+        // Fallback hash-anchor matching for massive changed middle blocks
+        const bIndexMap = new Map();
+        for (let j = 0; j < mm; j++) {
+          const normB = normalize(midB[j]);
+          if (!bIndexMap.has(normB)) bIndexMap.set(normB, []);
+          bIndexMap.get(normB).push(j);
+        }
+        let i = 0, j = 0;
+        while (i < mn && j < mm) {
+          const normA = normalize(midA[i]);
+          if (normA === normalize(midB[j])) {
+            midOps.push({ type: 'equal', lineA: start + i + 1, lineB: start + j + 1, textA: midA[i], textB: midB[j] });
+            i++;
+            j++;
+          } else {
+            const candidates = bIndexMap.get(normA) || [];
+            const nextJ = candidates.find((idx) => idx > j && idx - j < 40);
+            if (nextJ !== undefined) {
+              while (j < nextJ) {
+                midOps.push({ type: 'add', lineA: null, lineB: start + j + 1, textA: null, textB: midB[j] });
+                j++;
+              }
+            } else {
+              midOps.push({ type: 'remove', lineA: start + i + 1, lineB: null, textA: midA[i], textB: null });
+              i++;
+            }
+          }
+        }
+        while (i < mn) {
+          midOps.push({ type: 'remove', lineA: start + i + 1, lineB: null, textA: midA[i], textB: null });
+          i++;
+        }
+        while (j < mm) {
+          midOps.push({ type: 'add', lineA: null, lineB: start + j + 1, textA: null, textB: midB[j] });
+          j++;
         }
       }
 
-      const ops = [];
-      let i = 0, j = 0;
-      while (i < n && j < m) {
-        if (normalize(linesA[i]) === normalize(linesB[j])) {
-          ops.push({ type: 'equal', lineA: i + 1, lineB: j + 1, textA: linesA[i], textB: linesB[j] });
-          i++;
-          j++;
-        } else if (dp[i + 1][j] >= dp[i][j + 1]) {
-          ops.push({ type: 'remove', lineA: i + 1, lineB: null, textA: linesA[i], textB: null });
-          i++;
-        } else {
-          ops.push({ type: 'add', lineA: null, lineB: j + 1, textA: null, textB: linesB[j] });
-          j++;
-        }
-      }
-      while (i < n) {
-        ops.push({ type: 'remove', lineA: i + 1, lineB: null, textA: linesA[i], textB: null });
-        i++;
-      }
-      while (j < m) {
-        ops.push({ type: 'add', lineA: null, lineB: j + 1, textA: null, textB: linesB[j] });
-        j++;
-      }
-      return ops;
+      return [...prefixOps, ...midOps, ...suffixOps];
     }
 
     // Highlight intra-line character differences between paired modified lines
@@ -915,7 +858,7 @@ Either party may terminate for convenience with **60 days** prior written notice
     }
 
     // =========================================================================
-    // 6. Tabbed View & Embedded Inline Notes Renderer
+    // 6. Tabbed View, Synchronized Dual-Pane & Embedded Inline Notes Renderer
     // =========================================================================
     function setActiveTab(tabName) {
       state.activeTab = tabName;
@@ -923,17 +866,17 @@ Either party may terminate for convenience with **60 days** prior written notice
         const isCurrent = btn.getAttribute('data-tab') === tabName;
         btn.setAttribute('aria-selected', isCurrent ? 'true' : 'false');
         btn.className = isCurrent
-          ? 'tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 whitespace-nowrap transition flex items-center gap-2'
-          : 'tab-btn px-3.5 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 whitespace-nowrap transition flex items-center gap-2';
+          ? 'tab-btn px-3 py-2 text-xs sm:text-sm font-semibold border-b-2 border-indigo-600 text-indigo-600 dark:text-indigo-400 whitespace-nowrap transition flex items-center gap-1.5'
+          : 'tab-btn px-3 py-2 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 whitespace-nowrap transition flex items-center gap-1.5';
       });
 
       if (tabName === 'notes') {
-        el.panelDiff.classList.add('hidden');
+        el.panelDiffWrapper.classList.add('hidden');
         el.panelNotes.classList.remove('hidden');
         renderNotesLedger();
       } else {
         el.panelNotes.classList.add('hidden');
-        el.panelDiff.classList.remove('hidden');
+        el.panelDiffWrapper.classList.remove('hidden');
         renderDiffWithInlineNotes();
       }
     }
@@ -1003,9 +946,9 @@ Either party may terminate for convenience with **60 days** prior written notice
       }
 
       return `
-        <tr class="bg-slate-50/90 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 font-sans">
-          <td colspan="${colSpan}" class="px-4 sm:px-8 py-3">
-            <div class="max-w-4xl space-y-2.5">
+        <tr class="bg-slate-50/95 dark:bg-slate-900/95 border-b border-slate-200 dark:border-slate-800 font-sans">
+          <td colspan="${colSpan}" class="px-4 sm:px-8 py-2.5">
+            <div class="w-full max-w-5xl space-y-2">
               ${cardsHtml}
               ${composerHtml}
             </div>
@@ -1013,9 +956,64 @@ Either party may terminate for convenience with **60 days** prior written notice
         </tr>`;
     }
 
+    function renderMinimap(rowsMeta) {
+      if (!rowsMeta || rowsMeta.length === 0) {
+        el.diffMinimap.innerHTML = '';
+        return;
+      }
+      const total = rowsMeta.length;
+      const markers = [];
+      for (let i = 0; i < total; i++) {
+        const item = rowsMeta[i];
+        if (!item.hasChange && !item.hasNote) continue;
+        const topPct = ((i / total) * 100).toFixed(2);
+        const heightPct = Math.max(0.6, (1 / total) * 100).toFixed(2);
+        const color = item.hasNote
+          ? 'bg-amber-400'
+          : item.hasAdd && item.hasRemove
+          ? 'bg-indigo-500'
+          : item.hasAdd
+          ? 'bg-emerald-500'
+          : 'bg-rose-500';
+        markers.push(`<div style="top:${topPct}%;height:${heightPct}%" class="absolute inset-x-0.5 rounded-xs ${color} opacity-85"></div>`);
+      }
+      el.diffMinimap.innerHTML = markers.join('');
+    }
+
+    function updateChangeCounter() {
+      const total = state.changeRowIds.length;
+      if (total === 0) {
+        el.changeCounter.textContent = '0 / 0';
+      } else {
+        const current = state.currentChangeIdx >= 0 ? state.currentChangeIdx + 1 : 0;
+        el.changeCounter.textContent = `${current} / ${total}`;
+      }
+    }
+
+    function jumpToChangeIndex(idx) {
+      const total = state.changeRowIds.length;
+      if (total === 0) {
+        showToast('No changes to navigate');
+        return;
+      }
+      state.currentChangeIdx = ((idx % total) + total) % total;
+      updateChangeCounter();
+      const targetId = state.changeRowIds[state.currentChangeIdx];
+      const targetEl = document.getElementById(targetId);
+      if (targetEl) {
+        targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        targetEl.classList.add('ring-2', 'ring-indigo-500');
+        setTimeout(() => targetEl.classList.remove('ring-2', 'ring-indigo-500'), 1400);
+      }
+    }
+
     function renderDiffWithInlineNotes() {
       const ops = state.lastDiffOps;
       if (ops.length === 0) {
+        state.changeRowIds = [];
+        state.currentChangeIdx = -1;
+        updateChangeCounter();
+        renderMinimap([]);
         el.panelDiff.innerHTML = `
           <div class="p-12 text-center text-slate-400 dark:text-slate-500 font-sans">
             <p class="text-sm font-medium">No files loaded yet</p>
@@ -1035,6 +1033,10 @@ Either party may terminate for convenience with **60 days** prior written notice
       });
 
       if (filteredOps.length === 0) {
+        state.changeRowIds = [];
+        state.currentChangeIdx = -1;
+        updateChangeCounter();
+        renderMinimap([]);
         el.panelDiff.innerHTML = `
           <div class="p-12 text-center text-slate-500 dark:text-slate-400 font-sans">
             <p class="text-sm font-semibold">${state.onlyDiffs && !query ? 'Files are 100% identical!' : 'No matching lines or notes found'}</p>
@@ -1051,14 +1053,35 @@ Either party may terminate for convenience with **60 days** prior written notice
     }
 
     function renderUnifiedDiffTable(ops) {
+      const wrapClass = state.wrapLines ? 'diff-cell-wrap' : 'diff-cell-nowrap';
+      const changeRowIds = [];
+      const minimapMeta = [];
+      let inChangeBlock = false;
       let rowsHtml = '';
+
       for (const op of ops) {
         const numA = op.lineA !== null ? op.lineA : '';
         const numB = op.lineB !== null ? op.lineB : '';
         const lineKey = op.lineB !== null ? `B:${op.lineB}` : `A:${op.lineA}`;
+        const rowId = `row-${lineKey}`;
         const lineLabel = op.lineB !== null ? `File B · Line ${op.lineB}` : `File A · Line ${op.lineA}`;
         const rawText = op.textB !== null ? op.textB : op.textA;
         const noteCount = (state.notesByLine[lineKey] || []).length;
+        const isChange = op.type !== 'equal';
+
+        if (isChange && !inChangeBlock) {
+          changeRowIds.push(rowId);
+          inChangeBlock = true;
+        } else if (!isChange) {
+          inChangeBlock = false;
+        }
+
+        minimapMeta.push({
+          hasChange: isChange,
+          hasAdd: op.type === 'add',
+          hasRemove: op.type === 'remove',
+          hasNote: noteCount > 0,
+        });
 
         let rowClass = '';
         let sign = ' ';
@@ -1074,12 +1097,12 @@ Either party may terminate for convenience with **60 days** prior written notice
         }
 
         rowsHtml += `
-          <tr id="row-${escapeHtml(lineKey)}" class="diff-row group ${rowClass} border-b border-slate-100/80 dark:border-slate-800/60 hover:bg-slate-100/60 dark:hover:bg-slate-800/40">
-            <td class="w-11 select-none text-right pr-2 text-slate-400 dark:text-slate-500 border-r border-slate-200/60 dark:border-slate-800">${numA}</td>
-            <td class="w-11 select-none text-right pr-2 text-slate-400 dark:text-slate-500 border-r border-slate-200/60 dark:border-slate-800">${numB}</td>
-            <td class="w-6 select-none text-center ${signColor}">${sign}</td>
-            <td class="px-3 whitespace-pre text-slate-800 dark:text-slate-200">${escapeHtml(rawText || '')}</td>
-            <td class="w-24 text-right pr-3 select-none">
+          <tr id="${escapeHtml(rowId)}" class="diff-row group ${rowClass} border-b border-slate-100/80 dark:border-slate-800/60 hover:bg-slate-100/60 dark:hover:bg-slate-800/40">
+            <td class="w-12 select-none text-right pr-2 text-slate-400 dark:text-slate-500 border-r border-slate-200/60 dark:border-slate-800 align-top">${numA}</td>
+            <td class="w-12 select-none text-right pr-2 text-slate-400 dark:text-slate-500 border-r border-slate-200/60 dark:border-slate-800 align-top">${numB}</td>
+            <td class="w-6 select-none text-center align-top ${signColor}">${sign}</td>
+            <td class="px-3 ${wrapClass} text-slate-800 dark:text-slate-200 align-top">${escapeHtml(rawText || '')}</td>
+            <td class="w-24 text-right pr-3 select-none align-top">
               <button type="button" data-action="open-composer" data-key="${escapeHtml(lineKey)}" class="add-note-trigger ${noteCount > 0 ? 'opacity-100 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'opacity-0 focus:opacity-100 bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300'} px-2 py-0.5 rounded text-[11px] font-sans font-semibold transition">
                 ${noteCount > 0 ? `Notes (${noteCount})` : '+ Note'}
               </button>
@@ -1088,6 +1111,13 @@ Either party may terminate for convenience with **60 days** prior written notice
           ${renderInlineNotesStrip(lineKey, lineLabel, rawText || '', 5)}`;
       }
 
+      state.changeRowIds = changeRowIds;
+      state.currentChangeIdx = changeRowIds.length > 0 ? 0 : -1;
+      updateChangeCounter();
+      renderMinimap(minimapMeta);
+
+      el.panelDiff.classList.remove('overflow-x-hidden');
+      el.panelDiff.classList.add('overflow-x-auto');
       el.panelDiff.innerHTML = `<table class="w-full border-collapse"><tbody>${rowsHtml}</tbody></table>`;
     }
 
@@ -1117,7 +1147,14 @@ Either party may terminate for convenience with **60 days** prior written notice
         }
       }
 
+      const wrapClass = state.wrapLines ? 'diff-cell-wrap' : 'diff-cell-nowrap';
+      const nameA = escapeHtml(el.filenameA.value || 'File A');
+      const nameB = escapeHtml(el.filenameB.value || 'File B');
+      const changeRowIds = [];
+      const minimapMeta = [];
+      let inChangeBlock = false;
       let rowsHtml = '';
+
       for (const pair of pairedRows) {
         const left = pair.left;
         const right = pair.right;
@@ -1144,27 +1181,46 @@ Either party may terminate for convenience with **60 days** prior written notice
           : left && left.lineA !== null
           ? `A:${left.lineA}`
           : 'B:1';
+        const rowId = `row-${lineKey}`;
         const lineLabel = right && right.lineB !== null
           ? `File B · Line ${right.lineB}`
           : `File A · Line ${left.lineA}`;
         const snippet = (right ? right.textB : left ? left.textA : '') || '';
         const noteCount = (state.notesByLine[lineKey] || []).length;
 
+        const hasRemove = Boolean(left && left.type === 'remove');
+        const hasAdd = Boolean(right && right.type === 'add');
+        const isChange = hasRemove || hasAdd;
+
+        if (isChange && !inChangeBlock) {
+          changeRowIds.push(rowId);
+          inChangeBlock = true;
+        } else if (!isChange) {
+          inChangeBlock = false;
+        }
+
+        minimapMeta.push({
+          hasChange: isChange,
+          hasAdd,
+          hasRemove,
+          hasNote: noteCount > 0,
+        });
+
         rowsHtml += `
-          <tr id="row-${escapeHtml(lineKey)}" class="diff-row group border-b border-slate-100/80 dark:border-slate-800/60">
-            <!-- Left Pane (File A) -->
-            <td class="w-11 select-none text-right pr-2 text-slate-400 dark:text-slate-500 border-r border-slate-200/60 dark:border-slate-800 ${leftClass}">${leftNum}</td>
-            <td class="w-5 select-none text-center font-bold text-rose-600 dark:text-rose-400 ${leftClass}">${leftSign}</td>
-            <td class="w-[46%] px-2.5 whitespace-pre text-slate-800 dark:text-slate-200 border-r border-slate-200 dark:border-slate-800 ${leftClass}">${leftHtml}</td>
+          <tr id="${escapeHtml(rowId)}" class="diff-row group border-b border-slate-100/80 dark:border-slate-800/60">
+            <!-- Left Pane (File A - 50% width) -->
+            <td class="w-12 select-none text-right pr-2 text-slate-400 dark:text-slate-500 border-r border-slate-200/60 dark:border-slate-800 align-top ${leftClass}">${leftNum}</td>
+            <td class="w-5 select-none text-center font-bold text-rose-600 dark:text-rose-400 align-top ${leftClass}">${leftSign}</td>
+            <td class="w-1/2 px-2.5 ${wrapClass} text-slate-800 dark:text-slate-200 border-r-2 border-slate-300 dark:border-slate-700 align-top ${leftClass}">${leftHtml}</td>
 
-            <!-- Right Pane (File B) -->
-            <td class="w-11 select-none text-right pr-2 text-slate-400 dark:text-slate-500 border-r border-slate-200/60 dark:border-slate-800 ${rightClass}">${rightNum}</td>
-            <td class="w-5 select-none text-center font-bold text-emerald-600 dark:text-emerald-400 ${rightClass}">${rightSign}</td>
-            <td class="w-[46%] px-2.5 whitespace-pre text-slate-800 dark:text-slate-200 ${rightClass}">${rightHtml}</td>
+            <!-- Right Pane (File B - 50% width) -->
+            <td class="w-12 select-none text-right pr-2 text-slate-400 dark:text-slate-500 border-r border-slate-200/60 dark:border-slate-800 align-top ${rightClass}">${rightNum}</td>
+            <td class="w-5 select-none text-center font-bold text-emerald-600 dark:text-emerald-400 align-top ${rightClass}">${rightSign}</td>
+            <td class="w-1/2 px-2.5 ${wrapClass} text-slate-800 dark:text-slate-200 align-top ${rightClass}">${rightHtml}</td>
 
-            <!-- Inline Note Action Trigger -->
-            <td class="w-24 text-right pr-2.5 select-none ${rightClass || leftClass}">
-              <button type="button" data-action="open-composer" data-key="${escapeHtml(lineKey)}" class="add-note-trigger ${noteCount > 0 ? 'opacity-100 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'opacity-0 focus:opacity-100 bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300'} px-2 py-0.5 rounded text-[11px] font-sans font-semibold transition">
+            <!-- Sticky/Compact Inline Note Action Trigger -->
+            <td class="w-20 text-right pr-2 select-none align-top ${rightClass || leftClass}">
+              <button type="button" data-action="open-composer" data-key="${escapeHtml(lineKey)}" class="add-note-trigger ${noteCount > 0 ? 'opacity-100 bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300' : 'opacity-0 focus:opacity-100 bg-indigo-50 text-indigo-600 dark:bg-indigo-950 dark:text-indigo-300'} px-1.5 py-0.5 rounded text-[11px] font-sans font-semibold transition">
                 ${noteCount > 0 ? `Notes (${noteCount})` : '+ Note'}
               </button>
             </td>
@@ -1172,7 +1228,48 @@ Either party may terminate for convenience with **60 days** prior written notice
           ${renderInlineNotesStrip(lineKey, lineLabel, snippet, 7)}`;
       }
 
-      el.panelDiff.innerHTML = `<table class="w-full border-collapse"><tbody>${rowsHtml}</tbody></table>`;
+      state.changeRowIds = changeRowIds;
+      state.currentChangeIdx = changeRowIds.length > 0 ? 0 : -1;
+      updateChangeCounter();
+      renderMinimap(minimapMeta);
+
+      if (state.wrapLines) {
+        el.panelDiff.classList.remove('overflow-x-auto');
+        el.panelDiff.classList.add('overflow-x-hidden');
+        el.panelDiff.innerHTML = `
+          <table class="w-full table-fixed border-collapse">
+            <thead class="sticky top-0 z-10 bg-slate-100/95 dark:bg-slate-800/95 backdrop-blur border-b border-slate-200 dark:border-slate-700 font-sans text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <tr>
+                <th class="w-12 py-1 text-right pr-2">A#</th>
+                <th class="w-5 py-1"></th>
+                <th class="w-1/2 py-1 px-2.5 text-left border-r-2 border-slate-300 dark:border-slate-700 truncate">Original: ${nameA}</th>
+                <th class="w-12 py-1 text-right pr-2">B#</th>
+                <th class="w-5 py-1"></th>
+                <th class="w-1/2 py-1 px-2.5 text-left truncate">Modified: ${nameB}</th>
+                <th class="w-20 py-1 pr-2 text-right">Notes</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>`;
+      } else {
+        el.panelDiff.classList.remove('overflow-x-hidden');
+        el.panelDiff.classList.add('overflow-x-auto');
+        el.panelDiff.innerHTML = `
+          <table class="min-w-full border-collapse">
+            <thead class="sticky top-0 z-10 bg-slate-100/95 dark:bg-slate-800/95 backdrop-blur border-b border-slate-200 dark:border-slate-700 font-sans text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              <tr>
+                <th class="w-12 py-1 text-right pr-2">A#</th>
+                <th class="w-5 py-1"></th>
+                <th class="py-1 px-2.5 text-left border-r-2 border-slate-300 dark:border-slate-700">Original: ${nameA}</th>
+                <th class="w-12 py-1 text-right pr-2">B#</th>
+                <th class="w-5 py-1"></th>
+                <th class="py-1 px-2.5 text-left">Modified: ${nameB}</th>
+                <th class="w-20 py-1 pr-2 text-right">Notes</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>`;
+      }
     }
 
     // Tab 3: Consolidated Inline Notes Ledger
@@ -1600,10 +1697,43 @@ ${numberedB}`;
         targetEditor.value = e.target.result || '';
         targetFilename.value = file.name;
         updateDiff();
-        showToast(`Loaded "${file.name}"`);
+        // Auto-collapse editors when loading large files (> 80 lines) so the user gets full-screen diff immediately
+        const lineCount = targetEditor.value.split('\n').length;
+        if (lineCount > 80 && !state.inputsCollapsed) {
+          setInputsCollapsed(true);
+        }
+        showToast(`Loaded "${file.name}" (${lineCount} lines)`);
       };
       reader.readAsText(file);
     }
+
+    el.toggleInputsBtn.addEventListener('click', () => {
+      setInputsCollapsed(!state.inputsCollapsed);
+    });
+
+    el.prevChangeBtn.addEventListener('click', () => jumpToChangeIndex(state.currentChangeIdx - 1));
+    el.nextChangeBtn.addEventListener('click', () => jumpToChangeIndex(state.currentChangeIdx + 1));
+
+    el.diffMinimap.addEventListener('click', (e) => {
+      const rect = el.diffMinimap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+      el.panelDiff.scrollTop = ratio * (el.panelDiff.scrollHeight - el.panelDiff.clientHeight);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.altKey && e.key === 'ArrowDown') {
+        e.preventDefault();
+        jumpToChangeIndex(state.currentChangeIdx + 1);
+      } else if (e.altKey && e.key === 'ArrowUp') {
+        e.preventDefault();
+        jumpToChangeIndex(state.currentChangeIdx - 1);
+      }
+    });
+
+    el.wrapLinesToggle.addEventListener('change', (e) => {
+      state.wrapLines = e.target.checked;
+      renderActiveTab();
+    });
 
     el.fileInputA.addEventListener('change', (e) => handleFileRead(e.target.files[0], el.editorA, el.filenameA));
     el.fileInputB.addEventListener('change', (e) => handleFileRead(e.target.files[0], el.editorB, el.filenameB));
