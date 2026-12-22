@@ -1,23 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DiffLens AI — Full-Viewport File Comparison & Inline Notes</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-            mono: ['JetBrains Mono', 'Fira Code', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
-          }
-        }
-      }
-    };
-  </script>
+  <title>DiffLens — File Comparison & Inline Review Notes</title>
   <style>
     :root {
       --bg-app: #f8fafc;
@@ -30,18 +16,21 @@
       --text-muted: #475569;
       --text-num: #64748b;
       --accent: #0284c7;
-      --add-bg: rgba(16, 185, 129, 0.14);
-      --add-gutter: rgba(16, 185, 129, 0.24);
+      --accent-fg: #ffffff;
+      --add-bg: #ecfdf5;
+      --add-gutter: #d1fae5;
       --add-text: #065f46;
-      --del-bg: rgba(244, 63, 94, 0.13);
-      --del-gutter: rgba(244, 63, 94, 0.24);
+      --del-bg: #fff1f2;
+      --del-gutter: #ffe4e6;
       --del-text: #9f1239;
-      --mod-a-bg: rgba(245, 158, 11, 0.16);
-      --mod-b-bg: rgba(59, 130, 246, 0.15);
-      --empty-bg: rgba(148, 163, 184, 0.12);
-      --char-add: rgba(16, 185, 129, 0.34);
-      --char-del: rgba(244, 63, 94, 0.32);
-      --note-bg: rgba(245, 158, 11, 0.12);
+      --mod-a-bg: #fffbeb;
+      --mod-b-bg: #eff6ff;
+      --empty-bg: #f1f5f9;
+      --char-add: #a7f3d0;
+      --char-del: #fecdd3;
+      --note-bg: #fef3c7;
+      --note-border: #f59e0b;
+      --note-text: #78350f;
       --hunk-bg: #e0f2fe;
       --hunk-text: #0369a1;
     }
@@ -52,23 +41,26 @@
       --bg-subtle: #111827;
       --bg-gutter: #0b1220;
       --border-main: #1e293b;
-      --border-soft: rgba(30, 41, 59, 0.7);
+      --border-soft: #1e293b;
       --text-main: #e2e8f0;
       --text-muted: #94a3b8;
       --text-num: #64748b;
-      --accent: #38bdf8;
-      --add-bg: rgba(16, 185, 129, 0.15);
-      --add-gutter: rgba(16, 185, 129, 0.25);
+      --accent: #0284c7;
+      --accent-fg: #ffffff;
+      --add-bg: rgba(16, 185, 129, 0.14);
+      --add-gutter: rgba(16, 185, 129, 0.24);
       --add-text: #6ee7b7;
       --del-bg: rgba(244, 63, 94, 0.15);
-      --del-gutter: rgba(244, 63, 94, 0.25);
+      --del-gutter: rgba(244, 63, 94, 0.24);
       --del-text: #fda4af;
       --mod-a-bg: rgba(245, 158, 11, 0.13);
       --mod-b-bg: rgba(59, 130, 246, 0.14);
-      --empty-bg: rgba(15, 23, 42, 0.55);
+      --empty-bg: rgba(15, 23, 42, 0.6);
       --char-add: rgba(16, 185, 129, 0.38);
       --char-del: rgba(244, 63, 94, 0.38);
-      --note-bg: rgba(245, 158, 11, 0.12);
+      --note-bg: rgba(245, 158, 11, 0.14);
+      --note-border: #f59e0b;
+      --note-text: #fde68a;
       --hunk-bg: #0c192e;
       --hunk-text: #7dd3fc;
     }
@@ -77,43 +69,241 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 100%;
+      width: 100vw;
       height: 100vh;
       overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg-app);
       color: var(--text-main);
     }
 
-    .surface-header { background: var(--bg-panel); border-color: var(--border-main); }
-    .surface-subtle { background: var(--bg-subtle); border-color: var(--border-main); }
-    .surface-card   { background: var(--bg-panel); border-color: var(--border-main); }
-    .text-muted-app { color: var(--text-muted); }
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+    }
 
-    .btn-app {
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-main);
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 28px; height: 28px;
+      display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 6px;
+      background: rgba(2, 132, 199, 0.15);
+      border: 1px solid rgba(2, 132, 199, 0.4);
+      color: #0284c7;
+      font-family: monospace; font-weight: 700; font-size: 13px;
+    }
+    .brand-title { font-size: 14px; font-weight: 700; margin: 0; line-height: 1.2; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); margin: 0; }
+    .toolbar-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+    /* Buttons & Inputs */
+    .btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-main);
       background: var(--bg-subtle);
       color: var(--text-main);
-      border: 1px solid var(--border-main);
-      transition: background-color 0.15s ease, border-color 0.15s ease;
+      cursor: pointer;
+      line-height: 1.2;
+      white-space: nowrap;
     }
-    .btn-app:hover { border-color: var(--accent); }
+    .btn:hover { border-color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: var(--accent);
+      font-weight: 600;
+    }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-sm { padding: 3px 7px; font-size: 11px; }
+
+    /* Dropdown */
+    .dropdown { position: relative; }
+    .dropdown-menu {
+      position: absolute;
+      right: 0;
+      top: calc(100% + 4px);
+      min-width: 195px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-main);
+      border-radius: 6px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.22);
+      z-index: 50;
+      padding: 4px 0;
+    }
+    .dropdown-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 6px 12px;
+      font-size: 12px;
+      background: transparent;
+      border: none;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+    .dropdown-item:hover { background: rgba(2, 132, 199, 0.14); }
+    .hidden { display: none !important; }
+
+    /* Dual Editors */
+    .editors-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      padding: 8px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-main);
+      flex-shrink: 0;
+    }
+    @media (max-width: 768px) {
+      .editors-grid { grid-template-columns: 1fr; }
+    }
+    .editor-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-main);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .editor-card.drag-over {
+      border-color: var(--accent);
+      outline: 2px dashed var(--accent);
+    }
+    .editor-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 5px 10px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-soft);
+      font-size: 12px;
+    }
+    .file-label-a { color: #e11d48; font-weight: 700; margin-right: 6px; }
+    .file-label-b { color: #059669; font-weight: 700; margin-right: 6px; }
+    .filename-input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid transparent;
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      width: 210px;
+    }
+    .filename-input:focus { outline: none; border-bottom-color: var(--accent); }
+    .code-textarea {
+      width: 100%;
+      height: 115px;
+      padding: 8px;
+      border: none;
+      resize: vertical;
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .code-textarea:focus { outline: none; }
+
+    /* Sub-toolbar & Tabs */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--bg-subtle);
+      border-bottom: 1px solid var(--border-main);
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+    .tabs { display: flex; align-items: center; gap: 4px; }
+    .badge-count {
+      display: inline-block;
+      margin-left: 4px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10px;
+      background: rgba(2, 132, 199, 0.2);
+      color: var(--accent);
+      font-weight: 700;
+    }
+    .controls-right { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .stats-bar { display: flex; align-items: center; gap: 8px; font-family: monospace; font-size: 11px; }
+    .stat-add { color: #10b981; font-weight: 600; }
+    .stat-del { color: #f43f5e; font-weight: 600; }
+    .stat-eq { color: var(--text-muted); }
+    .stat-pct { color: #0284c7; font-weight: 600; }
+    .chk-label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; user-select: none; }
+
+    /* Main Diff Area */
+    .workspace {
+      display: flex;
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow: hidden;
+    }
+    .diff-viewport {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      overflow: auto;
+      background: var(--bg-app);
+    }
 
     .diff-line {
       display: grid;
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       font-size: 12px;
       line-height: 1.5;
       border-bottom: 1px solid var(--border-soft);
+      color: var(--text-main);
     }
     .diff-grid-sbs {
-      grid-template-columns: 54px minmax(0, 1fr) 54px minmax(0, 1fr) 58px;
+      grid-template-columns: 54px minmax(0, 1fr) 54px minmax(0, 1fr) 62px;
     }
     .diff-grid-unified {
-      grid-template-columns: 54px 54px 24px minmax(0, 1fr) 58px;
+      grid-template-columns: 54px 54px 26px minmax(0, 1fr) 62px;
+    }
+    .sticky-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-weight: 600;
+      font-size: 12px;
+    }
+    .hdr-cell {
+      padding: 6px 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      border-right: 1px solid var(--border-soft);
     }
     .hunk-divider {
       grid-column: 1 / -1;
-      padding: 3px 10px;
-      font-family: 'JetBrains Mono', monospace;
+      padding: 4px 10px;
+      font-family: monospace;
       font-size: 11px;
       background: var(--hunk-bg);
       color: var(--hunk-text);
@@ -132,12 +322,22 @@
       padding: 2px 10px;
       white-space: pre;
       overflow-x: auto;
+      border-right: 1px solid var(--border-soft);
+      color: var(--text-main);
     }
     .line-code.wrap {
       white-space: pre-wrap;
       word-break: break-word;
       overflow-x: hidden;
     }
+    .note-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-panel);
+      padding: 1px 4px;
+    }
+
     .diff-add { background: var(--add-bg); }
     .diff-add .line-num { background: var(--add-gutter); color: var(--add-text); }
     .diff-del { background: var(--del-bg); }
@@ -148,18 +348,89 @@
     .char-add { background: var(--char-add); border-radius: 2px; }
     .char-del { background: var(--char-del); border-radius: 2px; }
 
-    .note-row-box {
-      background: var(--note-bg);
-      border-left: 3px solid #f59e0b;
-    }
+    /* Inline Notes */
     .note-btn {
-      opacity: 0.65;
-      transition: opacity 0.15s ease;
+      padding: 2px 6px;
+      font-size: 10px;
+      border-radius: 4px;
+      border: 1px solid var(--border-main);
+      background: var(--bg-subtle);
+      color: var(--text-muted);
+      cursor: pointer;
+      opacity: 0.72;
     }
     .diff-line:hover .note-btn,
+    .note-btn.has-notes { opacity: 1; }
     .note-btn.has-notes {
-      opacity: 1;
+      color: #d97706;
+      border-color: #f59e0b;
+      font-weight: 600;
     }
+    .notes-container {
+      grid-column: 1 / -1;
+      background: var(--bg-panel);
+    }
+    .note-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--note-bg);
+      border-left: 3px solid var(--note-border);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 12px;
+    }
+    .note-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 10px;
+      font-weight: 700;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-main);
+      margin-right: 6px;
+    }
+    .note-editor {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-subtle);
+      border-top: 1px solid var(--border-soft);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .note-input {
+      flex: 1;
+      min-width: 220px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border-main);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-size: 12px;
+    }
+    .note-input:focus { outline: none; border-color: var(--accent); }
+
+    /* Notes Ledger Panel */
+    .notes-ledger { padding: 16px; max-width: 1100px; }
+    .ledger-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-main);
+      border-radius: 6px;
+      font-size: 12px;
+    }
+
+    /* Minimap */
     .minimap-bar {
       position: relative;
       width: 14px;
@@ -175,181 +446,160 @@
       min-height: 2px;
       pointer-events: none;
     }
-    .drag-over {
-      border-color: var(--accent) !important;
-      outline: 2px dashed var(--accent);
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      right: 16px;
+      z-index: 60;
+      padding: 8px 14px;
+      border-radius: 6px;
+      background: var(--bg-panel);
+      color: var(--text-main);
+      border: 1px solid var(--accent);
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      font-size: 12px;
     }
   </style>
 </head>
-<body class="flex flex-col w-screen h-screen overflow-hidden">
-
-  <!-- Top Toolbar -->
-  <header class="surface-header flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b shrink-0">
-    <div class="flex items-center gap-2.5">
-      <span class="inline-flex items-center justify-center w-7 h-7 rounded-md bg-sky-500/15 border border-sky-400/40 text-sky-500 font-mono text-xs font-bold">Δ</span>
-      <div>
-        <div class="flex items-center gap-2">
-          <h1 class="text-sm font-semibold leading-none">DiffLens AI</h1>
-          <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-500 border border-emerald-500/30">GitHub Pages Ready</span>
-        </div>
-        <p class="text-[11px] text-muted-app leading-tight mt-0.5">Full-viewport diff · inline notes · daylight &amp; night mode</p>
-      </div>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-1.5">
-      <button id="btnThemeToggle" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded font-medium" title="Switch between Daylight and Night mode">☀ Daylight</button>
-
-      <div class="relative" id="samplesContainer">
-        <button id="btnSamples" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">Samples ▾</button>
-        <div id="samplesMenu" class="surface-card hidden absolute right-0 mt-1 w-52 rounded-md border shadow-xl z-50 py-1">
-          <button type="button" data-sample="sql" class="sample-item w-full text-left px-3 py-1.5 text-xs hover:bg-sky-500/15">PL/SQL Procedure Diff</button>
-          <button type="button" data-sample="json" class="sample-item w-full text-left px-3 py-1.5 text-xs hover:bg-sky-500/15">Config JSON Diff</button>
-          <button type="button" data-sample="cs" class="sample-item w-full text-left px-3 py-1.5 text-xs hover:bg-sky-500/15">C# Service Diff</button>
+<body>
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-badge">Δ</span>
+        <div>
+          <h1 class="brand-title">DiffLens</h1>
+          <p class="brand-sub">Full-viewport file comparison &amp; inline review notes</p>
         </div>
       </div>
 
-      <button id="btnSwap" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">⇄ Swap</button>
-      <button id="btnClear" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">Clear</button>
-      <button id="btnToggleInputs" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">Collapse Inputs</button>
-      <button id="btnAiAnnotate" type="button" class="px-2.5 py-1.5 text-xs rounded bg-indigo-600 hover:bg-indigo-500 text-white font-medium">✦ AI Annotate</button>
-      <button id="btnExportHtml" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">Export HTML</button>
-      <button id="btnExportMd" type="button" class="btn-app px-2.5 py-1.5 text-xs rounded">Export MD</button>
-      <button id="btnApiModal" type="button" class="px-2.5 py-1.5 text-xs rounded bg-sky-600/15 hover:bg-sky-600/25 text-sky-500 border border-sky-500/40">API Key</button>
-    </div>
-  </header>
+      <div class="toolbar-group">
+        <button id="btnThemeToggle" type="button" class="btn">☀ Daylight</button>
 
-  <!-- Collapsible Dual File Editors -->
-  <section id="inputsSection" class="surface-subtle grid grid-cols-1 md:grid-cols-2 gap-2 p-2 border-b shrink-0">
-    <!-- File A -->
-    <div id="dropZoneA" class="surface-card flex flex-col rounded border overflow-hidden">
-      <div class="surface-header flex items-center justify-between px-2.5 py-1.5 border-b text-xs">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-rose-500 font-semibold">A</span>
-          <input id="nameA" type="text" value="original.sql" class="bg-transparent font-mono text-xs focus:outline-none border-b border-transparent focus:border-sky-500 w-52" />
+        <div class="dropdown" id="samplesContainer">
+          <button id="btnSamples" type="button" class="btn">Samples ▾</button>
+          <div id="samplesMenu" class="dropdown-menu hidden">
+            <button type="button" data-sample="sql" class="dropdown-item sample-item">PL/SQL Procedure Diff</button>
+            <button type="button" data-sample="json" class="dropdown-item sample-item">Config JSON Diff</button>
+            <button type="button" data-sample="cs" class="dropdown-item sample-item">C# Service Diff</button>
+          </div>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="btnUploadA" type="button" class="btn-app px-2 py-0.5 rounded">Upload</button>
-          <input id="fileInputA" type="file" class="hidden" />
+
+        <button id="btnSwap" type="button" class="btn">⇄ Swap</button>
+        <button id="btnClear" type="button" class="btn">Clear</button>
+        <button id="btnToggleInputs" type="button" class="btn">Collapse Inputs</button>
+        <button id="btnExportHtml" type="button" class="btn btn-primary">Export HTML</button>
+      </div>
+    </header>
+
+    <!-- Dual File Inputs -->
+    <section id="inputsSection" class="editors-grid">
+      <div id="dropZoneA" class="editor-card">
+        <div class="editor-head">
+          <div>
+            <span class="file-label-a">A</span>
+            <input id="nameA" type="text" value="original.sql" class="filename-input" />
+          </div>
+          <div>
+            <button id="btnUploadA" type="button" class="btn btn-sm">Upload</button>
+            <input id="fileInputA" type="file" class="hidden" />
+          </div>
+        </div>
+        <textarea id="textA" placeholder="Paste or drop File A here..." class="code-textarea"></textarea>
+      </div>
+
+      <div id="dropZoneB" class="editor-card">
+        <div class="editor-head">
+          <div>
+            <span class="file-label-b">B</span>
+            <input id="nameB" type="text" value="modified.sql" class="filename-input" />
+          </div>
+          <div>
+            <button id="btnUploadB" type="button" class="btn btn-sm">Upload</button>
+            <input id="fileInputB" type="file" class="hidden" />
+          </div>
+        </div>
+        <textarea id="textB" placeholder="Paste or drop File B here..." class="code-textarea"></textarea>
+      </div>
+    </section>
+
+    <!-- Tabs & Controls -->
+    <div class="controls-bar">
+      <div class="tabs">
+        <button id="tabSideBySide" type="button" class="btn btn-primary">Side-by-Side Diff</button>
+        <button id="tabUnified" type="button" class="btn">Unified Diff</button>
+        <button id="tabNotes" type="button" class="btn">Inline Notes <span id="notesCountBadge" class="badge-count">0</span></button>
+      </div>
+
+      <div class="controls-right">
+        <div id="statsBar" class="stats-bar"></div>
+
+        <label class="chk-label">
+          <input id="chkWrap" type="checkbox" checked />
+          Wrap lines
+        </label>
+        <label class="chk-label">
+          <input id="chkOnlyChanges" type="checkbox" />
+          Only changes
+        </label>
+        <label class="chk-label">
+          <input id="chkIgnoreWs" type="checkbox" />
+          Ignore whitespace
+        </label>
+
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button id="btnPrevChange" type="button" class="btn btn-sm">▲ Prev</button>
+          <span id="changeCounter" style="font-family:monospace;font-size:11px;min-width:48px;text-align:center;">0 / 0</span>
+          <button id="btnNextChange" type="button" class="btn btn-sm">Next ▼</button>
         </div>
       </div>
-      <textarea id="textA" rows="5" placeholder="Paste or drop File A here..." class="w-full p-2 font-mono text-xs bg-transparent focus:outline-none resize-y"></textarea>
     </div>
 
-    <!-- File B -->
-    <div id="dropZoneB" class="surface-card flex flex-col rounded border overflow-hidden">
-      <div class="surface-header flex items-center justify-between px-2.5 py-1.5 border-b text-xs">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="text-emerald-500 font-semibold">B</span>
-          <input id="nameB" type="text" value="modified.sql" class="bg-transparent font-mono text-xs focus:outline-none border-b border-transparent focus:border-sky-500 w-52" />
+    <!-- Main Diff Viewport -->
+    <main class="workspace">
+      <div id="diffViewport" class="diff-viewport">
+        <!-- Side-by-Side View -->
+        <div id="panelSideBySide">
+          <div class="diff-line diff-grid-sbs sticky-header">
+            <div class="line-num">#A</div>
+            <div id="hdrA" class="hdr-cell">File A</div>
+            <div class="line-num">#B</div>
+            <div id="hdrB" class="hdr-cell">File B</div>
+            <div style="padding:6px 4px;text-align:center;color:var(--text-muted);">Notes</div>
+          </div>
+          <div id="rowsSideBySide"></div>
         </div>
-        <div class="flex items-center gap-2">
-          <button id="btnUploadB" type="button" class="btn-app px-2 py-0.5 rounded">Upload</button>
-          <input id="fileInputB" type="file" class="hidden" />
+
+        <!-- Unified View -->
+        <div id="panelUnified" class="hidden">
+          <div class="diff-line diff-grid-unified sticky-header">
+            <div class="line-num">#A</div>
+            <div class="line-num">#B</div>
+            <div style="text-align:center;padding:6px 0;border-right:1px solid var(--border-soft);">±</div>
+            <div class="hdr-cell">Unified Diff</div>
+            <div style="padding:6px 4px;text-align:center;color:var(--text-muted);">Notes</div>
+          </div>
+          <div id="rowsUnified"></div>
+        </div>
+
+        <!-- Inline Notes Summary Tab -->
+        <div id="panelNotes" class="hidden notes-ledger">
+          <div id="notesList"></div>
         </div>
       </div>
-      <textarea id="textB" rows="5" placeholder="Paste or drop File B here..." class="w-full p-2 font-mono text-xs bg-transparent focus:outline-none resize-y"></textarea>
-    </div>
-  </section>
 
-  <!-- Tabs & Diff Controls Bar -->
-  <div class="surface-subtle flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 border-b shrink-0 text-xs">
-    <div class="flex items-center gap-1">
-      <button id="tabSideBySide" type="button" class="tab-btn px-3 py-1 rounded bg-sky-600 text-white font-medium">Side-by-Side Diff</button>
-      <button id="tabUnified" type="button" class="tab-btn btn-app px-3 py-1 rounded">Unified Diff</button>
-      <button id="tabNotes" type="button" class="tab-btn btn-app px-3 py-1 rounded">Notes &amp; AI Summary <span id="notesCountBadge" class="ml-1 px-1.5 py-0.2 rounded-full bg-sky-500/20 text-sky-500 text-[10px]">0</span></button>
-    </div>
-
-    <div class="flex flex-wrap items-center gap-3">
-      <div id="statsBar" class="flex items-center gap-2 font-mono text-[11px] text-muted-app"></div>
-
-      <label class="inline-flex items-center gap-1.5 cursor-pointer">
-        <input id="chkWrap" type="checkbox" checked class="rounded" />
-        Wrap lines
-      </label>
-      <label class="inline-flex items-center gap-1.5 cursor-pointer">
-        <input id="chkOnlyChanges" type="checkbox" class="rounded" />
-        Only changes
-      </label>
-      <label class="inline-flex items-center gap-1.5 cursor-pointer">
-        <input id="chkIgnoreWs" type="checkbox" class="rounded" />
-        Ignore whitespace
-      </label>
-
-      <div class="flex items-center gap-1">
-        <button id="btnPrevChange" type="button" class="btn-app px-2 py-0.5 rounded">▲ Prev</button>
-        <span id="changeCounter" class="font-mono text-[11px] text-muted-app min-w-[48px] text-center">0 / 0</span>
-        <button id="btnNextChange" type="button" class="btn-app px-2 py-0.5 rounded">Next ▼</button>
-      </div>
-    </div>
+      <div id="minimap" class="minimap-bar" title="Click to jump through diff"></div>
+    </main>
   </div>
 
-  <!-- Main Viewport: Diff Panels + Minimap -->
-  <main class="flex flex-1 min-h-0 w-full overflow-hidden">
-    <div id="diffViewport" class="flex-1 min-w-0 h-full overflow-auto">
-      <!-- Side-by-Side Panel -->
-      <div id="panelSideBySide" class="min-w-full">
-        <div class="surface-header diff-line diff-grid-sbs sticky top-0 z-20 border-b font-sans font-semibold text-xs">
-          <div class="line-num">#A</div>
-          <div id="hdrA" class="px-2.5 py-1.5 truncate border-r" style="border-color:var(--border-soft)">File A</div>
-          <div class="line-num">#B</div>
-          <div id="hdrB" class="px-2.5 py-1.5 truncate border-r" style="border-color:var(--border-soft)">File B</div>
-          <div class="px-1.5 py-1.5 text-center text-muted-app">Notes</div>
-        </div>
-        <div id="rowsSideBySide"></div>
-      </div>
-
-      <!-- Unified Panel -->
-      <div id="panelUnified" class="hidden min-w-full">
-        <div class="surface-header diff-line diff-grid-unified sticky top-0 z-20 border-b font-sans font-semibold text-xs">
-          <div class="line-num">#A</div>
-          <div class="line-num">#B</div>
-          <div class="text-center py-1.5 border-r" style="border-color:var(--border-soft)">±</div>
-          <div class="px-2.5 py-1.5">Unified Diff</div>
-          <div class="px-1.5 py-1.5 text-center text-muted-app">Notes</div>
-        </div>
-        <div id="rowsUnified"></div>
-      </div>
-
-      <!-- Notes & AI Summary Panel -->
-      <div id="panelNotes" class="hidden p-4 space-y-4 max-w-6xl">
-        <div class="rounded-lg border border-indigo-500/35 bg-indigo-500/10 p-4 text-xs">
-          <div class="font-semibold text-indigo-400 mb-1">Gemini AI Summary</div>
-          <div id="aiSummaryText" class="whitespace-pre-wrap">Click "AI Annotate" in the toolbar (with your Gemini API key configured) to generate a semantic summary and inline review notes.</div>
-        </div>
-        <div id="notesList" class="space-y-2"></div>
-      </div>
-    </div>
-
-    <!-- Right-Edge Minimap -->
-    <div id="minimap" class="minimap-bar" title="Click to jump through diff"></div>
-  </main>
-
-  <!-- Status Toast -->
-  <div id="toast" class="surface-card hidden fixed bottom-4 right-4 z-50 px-3.5 py-2 rounded-md border border-sky-500/60 shadow-lg text-xs"></div>
-
-  <!-- Gemini API Key Modal -->
-  <div id="apiModal" class="hidden fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-    <div class="surface-card w-full max-w-md rounded-lg border p-5 space-y-4 shadow-2xl">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-semibold">Gemini API Key (Stored Locally)</h2>
-        <button id="btnCloseModal" type="button" class="text-muted-app hover:text-sky-500 text-sm">✕</button>
-      </div>
-      <p class="text-xs text-muted-app">
-        Saved only in your browser's <code class="text-sky-500">localStorage</code>. All diffing, Daylight/Night mode, and inline notes work offline without a key.
-      </p>
-      <input id="apiKeyInput" type="password" placeholder="AIza..." class="surface-subtle w-full px-3 py-2 rounded border text-xs font-mono focus:outline-none focus:border-sky-500" />
-      <div class="flex justify-end gap-2">
-        <button id="btnClearApiKey" type="button" class="btn-app px-3 py-1.5 rounded text-xs">Clear</button>
-        <button id="btnSaveApiKey" type="button" class="px-3 py-1.5 rounded bg-sky-600 hover:bg-sky-500 text-xs text-white font-medium">Save Key</button>
-      </div>
-    </div>
-  </div>
+  <div id="toast" class="toast hidden"></div>
 
   <script>
     (function () {
-      const STORAGE_KEY_API = 'difflens_gemini_api_key_v1';
-      const STORAGE_KEY_NOTES = 'difflens_inline_notes_v1';
-      const STORAGE_KEY_THEME = 'difflens_theme_v1';
+      const STORAGE_KEY_NOTES = 'difflens_inline_notes_v2';
+      const STORAGE_KEY_THEME = 'difflens_theme_v2';
 
       const SAMPLES = {
         sql: {
@@ -373,22 +623,21 @@
       };
 
       const state = {
-        theme: localStorage.getItem(STORAGE_KEY_THEME) || 'dark',
+        theme: localStorage.getItem(STORAGE_KEY_THEME) || 'light',
         activeTab: 'sbs',
         rows: [],
         changeIndices: [],
         currentChangeIdx: -1,
         notes: loadNotes(),
-        activeNoteEditorKey: null,
-        aiSummary: ''
+        activeNoteEditorKey: null
       };
 
       function applyTheme(theme) {
-        state.theme = theme === 'light' ? 'light' : 'dark';
+        state.theme = theme === 'dark' ? 'dark' : 'light';
         document.documentElement.classList.toggle('dark', state.theme === 'dark');
         try { localStorage.setItem(STORAGE_KEY_THEME, state.theme); } catch {}
-        const btn = document.getElementById('btnThemeToggle');
-        btn.textContent = state.theme === 'dark' ? '☀ Daylight' : '☾ Night';
+        document.getElementById('btnThemeToggle').textContent =
+          state.theme === 'dark' ? '☀ Daylight' : '☾ Night';
       }
 
       function loadNotes() {
@@ -405,7 +654,7 @@
         el.textContent = msg;
         el.classList.remove('hidden');
         clearTimeout(showToast._t);
-        showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+        showToast._t = setTimeout(() => el.classList.add('hidden'), 2400);
       }
 
       function escapeHtml(str) {
@@ -480,7 +729,7 @@
           if (op.type === 'eq') {
             unchanged++;
             rows.push({
-              key: `eq-${op.aIdx}-${op.bIdx}`,
+              key: `A:${op.aIdx + 1}|B:${op.bIdx + 1}`,
               kind: 'eq',
               aNum: op.aIdx + 1,
               bNum: op.bIdx + 1,
@@ -502,11 +751,13 @@
             const bIdx = p < adds.length ? adds[p] : null;
             if (aIdx !== null) removed++;
             if (bIdx !== null) added++;
+            const aNum = aIdx !== null ? aIdx + 1 : null;
+            const bNum = bIdx !== null ? bIdx + 1 : null;
             rows.push({
-              key: `chg-${aIdx ?? 'x'}-${bIdx ?? 'x'}-${rows.length}`,
+              key: `A:${aNum ?? '-'}|B:${bNum ?? '-'}`,
               kind: aIdx !== null && bIdx !== null ? 'mod' : (bIdx !== null ? 'add' : 'del'),
-              aNum: aIdx !== null ? aIdx + 1 : null,
-              bNum: bIdx !== null ? bIdx + 1 : null,
+              aNum,
+              bNum,
               aText: aIdx !== null ? aLines[aIdx] : '',
               bText: bIdx !== null ? bLines[bIdx] : ''
             });
@@ -533,31 +784,30 @@
         if (!notes.length && !isEditing) return '';
 
         const itemsHtml = notes.map((n, i) => `
-          <div class="note-row-box flex items-start justify-between gap-2 px-3 py-1.5 text-xs">
+          <div class="note-item">
             <div>
-              <span class="btn-app px-1.5 py-0.5 rounded font-mono text-[10px] mr-1.5">${escapeHtml(n.tag || 'Review')}</span>
+              <span class="note-tag">${escapeHtml(n.tag || 'Review')}</span>
               <span>${escapeHtml(n.text)}</span>
             </div>
-            <button type="button" data-del-key="${escapeHtml(key)}" data-del-idx="${i}" class="del-note-btn text-muted-app hover:text-rose-500 shrink-0">✕</button>
+            <button type="button" data-del-key="${escapeHtml(key)}" data-del-idx="${i}" class="btn btn-sm del-note-btn">✕</button>
           </div>
         `).join('');
 
         const editorHtml = isEditing ? `
-          <div class="surface-header flex flex-wrap items-center gap-2 px-3 py-2 border-t">
-            <select data-note-tag="${escapeHtml(key)}" class="btn-app px-2 py-1 rounded text-xs">
+          <div class="note-editor">
+            <select data-note-tag="${escapeHtml(key)}" class="btn btn-sm">
               <option value="Review">Review</option>
               <option value="Risk">Risk</option>
               <option value="Question">Question</option>
               <option value="Approved">Approved</option>
-              <option value="AI Insight">AI Insight</option>
             </select>
-            <input type="text" data-note-input="${escapeHtml(key)}" placeholder="Write inline note and press Enter..." class="surface-subtle flex-1 min-w-[200px] px-2.5 py-1 rounded border text-xs focus:outline-none focus:border-sky-500" />
-            <button type="button" data-save-key="${escapeHtml(key)}" class="save-note-btn px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-500 text-xs text-white">Save</button>
-            <button type="button" data-cancel-key="${escapeHtml(key)}" class="cancel-note-btn btn-app px-2 py-1 rounded text-xs">Cancel</button>
+            <input type="text" data-note-input="${escapeHtml(key)}" placeholder="Write inline note and press Enter..." class="note-input" />
+            <button type="button" data-save-key="${escapeHtml(key)}" class="btn btn-primary btn-sm save-note-btn">Save</button>
+            <button type="button" data-cancel-key="${escapeHtml(key)}" class="btn btn-sm cancel-note-btn">Cancel</button>
           </div>
         ` : '';
 
-        return `<div class="diff-line ${gridCols} surface-header"><div class="col-span-full">${itemsHtml}${editorHtml}</div></div>`;
+        return `<div class="diff-line ${gridCols}"><div class="notes-container">${itemsHtml}${editorHtml}</div></div>`;
       }
 
       function renderAll() {
@@ -578,10 +828,10 @@
         const total = added + removed + unchanged;
         const pct = total ? Math.round((unchanged / total) * 100) : 100;
         document.getElementById('statsBar').innerHTML = `
-          <span class="text-emerald-500">+${added}</span>
-          <span class="text-rose-500">-${removed}</span>
-          <span>${unchanged} eq</span>
-          <span class="text-sky-500">${pct}%</span>
+          <span class="stat-add">+${added}</span>
+          <span class="stat-del">-${removed}</span>
+          <span class="stat-eq">${unchanged} eq</span>
+          <span class="stat-pct">${pct}%</span>
         `;
 
         const visibleRows = onlyChanges ? rows.filter(r => r.kind !== 'eq') : rows;
@@ -595,7 +845,7 @@
           if (r.kind !== 'eq') state.changeIndices.push(idx);
 
           if (onlyChanges && prevRow && ((r.aNum && prevRow.aNum && r.aNum - prevRow.aNum > 1) || (r.bNum && prevRow.bNum && r.bNum - prevRow.bNum > 1))) {
-            const divHtml = `<div class="hunk-divider">@@ A:${r.aNum ?? '?'} | B:${r.bNum ?? '?'} (skipped lines) @@</div>`;
+            const divHtml = `<div class="hunk-divider">@@ A:${r.aNum ?? '?'} | B:${r.bNum ?? '?'} (skipped unchanged lines) @@</div>`;
             sbsHtml.push(divHtml);
             uniHtml.push(divHtml);
           }
@@ -611,13 +861,13 @@
           }
 
           sbsHtml.push(`
-            <div id="row-sbs-${idx}" class="diff-line diff-grid-sbs" data-row-idx="${idx}">
+            <div id="row-sbs-${idx}" class="diff-line diff-grid-sbs">
               <div class="line-num ${aClass}">${r.aNum ?? ''}</div>
-              <div class="line-code ${wrapClass} ${aClass} border-r" style="border-color:var(--border-soft)">${aContent}</div>
+              <div class="line-code ${wrapClass} ${aClass}">${aContent}</div>
               <div class="line-num ${bClass}">${r.bNum ?? ''}</div>
-              <div class="line-code ${wrapClass} ${bClass} border-r" style="border-color:var(--border-soft)">${bContent}</div>
-              <div class="surface-header flex items-center justify-center">
-                <button type="button" data-note-key="${escapeHtml(r.key)}" class="note-btn btn-app ${noteCount ? 'has-notes text-amber-500 border-amber-500' : ''} px-1.5 py-0.5 rounded text-[10px]">${noteCount ? `✎ ${noteCount}` : '+ Note'}</button>
+              <div class="line-code ${wrapClass} ${bClass}">${bContent}</div>
+              <div class="note-cell">
+                <button type="button" data-note-key="${escapeHtml(r.key)}" class="note-btn ${noteCount ? 'has-notes' : ''}">${noteCount ? `✎ ${noteCount}` : '+ Note'}</button>
               </div>
             </div>
             ${renderNotesBlock(r.key, 'diff-grid-sbs')}
@@ -627,21 +877,21 @@
           const uClass = r.kind === 'add' ? 'diff-add' : (r.kind === 'del' ? 'diff-del' : (r.kind === 'mod' ? 'diff-mod-b' : ''));
           const uText = r.kind === 'del' ? aContent : bContent;
           uniHtml.push(`
-            <div id="row-uni-${idx}" class="diff-line diff-grid-unified ${uClass}" data-row-idx="${idx}">
+            <div id="row-uni-${idx}" class="diff-line diff-grid-unified ${uClass}">
               <div class="line-num">${r.aNum ?? ''}</div>
               <div class="line-num">${r.bNum ?? ''}</div>
-              <div class="text-center py-0.5 font-bold border-r" style="border-color:var(--border-soft)">${sign}</div>
+              <div style="text-align:center;padding:2px 0;font-weight:700;border-right:1px solid var(--border-soft);">${sign}</div>
               <div class="line-code ${wrapClass}">${uText}</div>
-              <div class="surface-header flex items-center justify-center">
-                <button type="button" data-note-key="${escapeHtml(r.key)}" class="note-btn btn-app ${noteCount ? 'has-notes text-amber-500 border-amber-500' : ''} px-1.5 py-0.5 rounded text-[10px]">${noteCount ? `✎ ${noteCount}` : '+ Note'}</button>
+              <div class="note-cell">
+                <button type="button" data-note-key="${escapeHtml(r.key)}" class="note-btn ${noteCount ? 'has-notes' : ''}">${noteCount ? `✎ ${noteCount}` : '+ Note'}</button>
               </div>
             </div>
             ${renderNotesBlock(r.key, 'diff-grid-unified')}
           `);
         });
 
-        document.getElementById('rowsSideBySide').innerHTML = sbsHtml.join('') || '<div class="p-6 text-center text-muted-app text-xs">No differences to display.</div>';
-        document.getElementById('rowsUnified').innerHTML = uniHtml.join('') || '<div class="p-6 text-center text-muted-app text-xs">No differences to display.</div>';
+        document.getElementById('rowsSideBySide').innerHTML = sbsHtml.join('') || '<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:12px;">No differences to display.</div>';
+        document.getElementById('rowsUnified').innerHTML = uniHtml.join('') || '<div style="padding:24px;text-align:center;color:var(--text-muted);font-size:12px;">No differences to display.</div>';
 
         updateChangeCounter();
         renderMinimap(visibleRows);
@@ -654,10 +904,12 @@
         const marks = [];
         visibleRows.forEach((r, i) => {
           const top = ((i / total) * 100).toFixed(2);
-          if (r.kind === 'add') marks.push(`<div class="minimap-mark bg-emerald-500" style="top:${top}%"></div>`);
-          else if (r.kind === 'del') marks.push(`<div class="minimap-mark bg-rose-500" style="top:${top}%"></div>`);
-          else if (r.kind === 'mod') marks.push(`<div class="minimap-mark bg-amber-500" style="top:${top}%"></div>`);
-          if ((state.notes[r.key] || []).length) marks.push(`<div class="minimap-mark bg-sky-500" style="top:${top}%;height:3px"></div>`);
+          if (r.kind === 'add') marks.push(`<div class="minimap-mark" style="top:${top}%;background:#10b981;"></div>`);
+          else if (r.kind === 'del') marks.push(`<div class="minimap-mark" style="top:${top}%;background:#f43f5e;"></div>`);
+          else if (r.kind === 'mod') marks.push(`<div class="minimap-mark" style="top:${top}%;background:#f59e0b;"></div>`);
+          if ((state.notes[r.key] || []).length) {
+            marks.push(`<div class="minimap-mark" style="top:${top}%;height:3px;background:#0284c7;"></div>`);
+          }
         });
         map.innerHTML = marks.join('');
       }
@@ -666,24 +918,23 @@
         const keys = Object.keys(state.notes).filter(k => (state.notes[k] || []).length > 0);
         const totalNotes = keys.reduce((acc, k) => acc + state.notes[k].length, 0);
         document.getElementById('notesCountBadge').textContent = String(totalNotes);
-        document.getElementById('aiSummaryText').textContent =
-          state.aiSummary || 'Click "AI Annotate" in the toolbar (with your Gemini API key configured) to generate a semantic summary and inline review notes.';
 
         const list = document.getElementById('notesList');
         if (!totalNotes) {
-          list.innerHTML = '<div class="text-xs text-muted-app">No inline notes added yet. Click "+ Note" on any diff line.</div>';
+          list.innerHTML = '<div style="color:var(--text-muted);font-size:12px;">No inline notes added yet. Click "+ Note" on any diff line.</div>';
           return;
         }
         const cards = [];
         keys.forEach(key => {
-          state.notes[key].forEach(n => {
+          state.notes[key].forEach((n, idx) => {
             cards.push(`
-              <div class="surface-card flex items-center justify-between gap-3 px-3 py-2 rounded border text-xs">
+              <div class="ledger-card">
                 <div>
-                  <span class="font-mono text-muted-app mr-2">[${escapeHtml(key)}]</span>
-                  <span class="note-row-box px-1.5 py-0.5 rounded mr-2">${escapeHtml(n.tag || 'Review')}</span>
+                  <span style="font-family:monospace;color:var(--text-muted);margin-right:8px;">[${escapeHtml(key)}]</span>
+                  <span class="note-tag">${escapeHtml(n.tag || 'Review')}</span>
                   <span>${escapeHtml(n.text)}</span>
                 </div>
+                <button type="button" data-ledger-del-key="${escapeHtml(key)}" data-ledger-del-idx="${idx}" class="btn btn-sm">Delete</button>
               </div>
             `);
           });
@@ -715,11 +966,170 @@
         document.getElementById('panelNotes').classList.toggle('hidden', tab !== 'notes');
         const map = { sbs: 'tabSideBySide', unified: 'tabUnified', notes: 'tabNotes' };
         Object.entries(map).forEach(([k, id]) => {
-          const btn = document.getElementById(id);
-          btn.className = k === tab
-            ? 'tab-btn px-3 py-1 rounded bg-sky-600 text-white font-medium'
-            : 'tab-btn btn-app px-3 py-1 rounded';
+          document.getElementById(id).className = k === tab ? 'btn btn-primary' : 'btn';
         });
+      }
+
+      function exportFullHtmlReport() {
+        const nameA = document.getElementById('nameA').value || 'File A';
+        const nameB = document.getElementById('nameB').value || 'File B';
+        const onlyChanges = document.getElementById('chkOnlyChanges').checked;
+        const rows = onlyChanges ? state.rows.filter(r => r.kind !== 'eq') : state.rows;
+        const statsHtml = document.getElementById('statsBar').innerHTML;
+        const isDark = state.theme === 'dark';
+
+        const bodyRows = rows.map(r => {
+          let aCls = '', bCls = '', aHtml = escapeHtml(r.aText), bHtml = escapeHtml(r.bText);
+          if (r.kind === 'add') { aCls = 'empty'; bCls = 'add'; aHtml = ''; }
+          else if (r.kind === 'del') { aCls = 'del'; bCls = 'empty'; bHtml = ''; }
+          else if (r.kind === 'mod') {
+            aCls = 'mod-a'; bCls = 'mod-b';
+            const hl = highlightInline(r.aText, r.bText);
+            aHtml = hl.aHtml; bHtml = hl.bHtml;
+          }
+
+          const lineNotes = (state.notes[r.key] || []).map(n => `
+            <tr class="note-row">
+              <td colspan="4">
+                <span class="tag">${escapeHtml(n.tag || 'Review')}</span>
+                <span>${escapeHtml(n.text)}</span>
+              </td>
+            </tr>
+          `).join('');
+
+          return `
+            <tr>
+              <td class="num ${aCls}">${r.aNum ?? ''}</td>
+              <td class="code ${aCls}">${aHtml}</td>
+              <td class="num ${bCls}">${r.bNum ?? ''}</td>
+              <td class="code ${bCls}">${bHtml}</td>
+            </tr>
+            ${lineNotes}
+          `;
+        }).join('');
+
+        const reportHtml = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Diff Report — ${escapeHtml(nameA)} vs ${escapeHtml(nameB)}</title>
+<style>
+  body {
+    margin: 0;
+    padding: 16px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: ${isDark ? '#090d16' : '#f8fafc'};
+    color: ${isDark ? '#e2e8f0' : '#0f172a'};
+  }
+  .header {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    border-radius: 8px;
+    background: ${isDark ? '#0f172a' : '#ffffff'};
+    border: 1px solid ${isDark ? '#1e293b' : '#cbd5e1'};
+  }
+  .header h1 { margin: 0 0 4px 0; font-size: 16px; }
+  .meta { font-size: 12px; color: ${isDark ? '#94a3b8' : '#475569'}; }
+  .stats { font-family: monospace; font-size: 12px; display: flex; gap: 10px; }
+  .stat-add { color: #10b981; font-weight: 700; }
+  .stat-del { color: #f43f5e; font-weight: 700; }
+  .stat-pct { color: #0284c7; font-weight: 700; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 12px;
+    background: ${isDark ? '#0f172a' : '#ffffff'};
+    border: 1px solid ${isDark ? '#1e293b' : '#cbd5e1'};
+  }
+  th {
+    text-align: left;
+    padding: 8px 10px;
+    background: ${isDark ? '#111827' : '#f1f5f9'};
+    border-bottom: 1px solid ${isDark ? '#1e293b' : '#cbd5e1'};
+    font-family: sans-serif;
+  }
+  td {
+    padding: 3px 8px;
+    border-bottom: 1px solid ${isDark ? '#1e293b' : '#e2e8f0'};
+    vertical-align: top;
+  }
+  td.num {
+    width: 52px;
+    text-align: right;
+    color: #64748b;
+    background: ${isDark ? '#0b1220' : '#f8fafc'};
+    border-right: 1px solid ${isDark ? '#1e293b' : '#e2e8f0'};
+    user-select: none;
+  }
+  td.code {
+    white-space: pre-wrap;
+    word-break: break-word;
+    border-right: 1px solid ${isDark ? '#1e293b' : '#e2e8f0'};
+  }
+  .add { background: ${isDark ? 'rgba(16,185,129,0.16)' : '#ecfdf5'}; }
+  .del { background: ${isDark ? 'rgba(244,63,94,0.16)' : '#fff1f2'}; }
+  .mod-a { background: ${isDark ? 'rgba(245,158,11,0.14)' : '#fffbeb'}; }
+  .mod-b { background: ${isDark ? 'rgba(59,130,246,0.15)' : '#eff6ff'}; }
+  .empty { background: ${isDark ? 'rgba(15,23,42,0.6)' : '#f1f5f9'}; }
+  .char-add { background: ${isDark ? 'rgba(16,185,129,0.4)' : '#a7f3d0'}; }
+  .char-del { background: ${isDark ? 'rgba(244,63,94,0.4)' : '#fecdd3'}; }
+  tr.note-row td {
+    background: ${isDark ? 'rgba(245,158,11,0.16)' : '#fef3c7'};
+    border-left: 4px solid #f59e0b;
+    padding: 6px 12px;
+    font-family: sans-serif;
+  }
+  .tag {
+    display: inline-block;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 11px;
+    font-weight: 700;
+    background: ${isDark ? '#0f172a' : '#ffffff'};
+    border: 1px solid ${isDark ? '#334155' : '#cbd5e1'};
+    margin-right: 6px;
+  }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>DiffLens Comparison Report</h1>
+      <div class="meta"><strong>A:</strong> ${escapeHtml(nameA)} &nbsp;|&nbsp; <strong>B:</strong> ${escapeHtml(nameB)} &nbsp;|&nbsp; Exported ${new Date().toLocaleString()}</div>
+    </div>
+    <div class="stats">${statsHtml}</div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:52px;">#A</th>
+        <th>${escapeHtml(nameA)}</th>
+        <th style="width:52px;">#B</th>
+        <th>${escapeHtml(nameB)}</th>
+      </tr>
+    </thead>
+    <tbody>${bodyRows}</tbody>
+  </table>
+</body>
+</html>`;
+
+        const blob = new Blob([reportHtml], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `diff-report-${nameA.replace(/[^a-z0-9._-]/gi, '_')}-vs-${nameB.replace(/[^a-z0-9._-]/gi, '_')}.html`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported full HTML diff report');
       }
 
       function bindFileUpload(btnId, inputId, nameId, textId, dropId) {
@@ -750,60 +1160,6 @@
         ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag-over'); }));
         ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag-over'); }));
         drop.addEventListener('drop', e => readFile(e.dataTransfer?.files?.[0]));
-      }
-
-      function downloadFile(filename, content, mime) {
-        const blob = new Blob([content], { type: mime });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url; a.download = filename;
-        document.body.appendChild(a); a.click(); a.remove();
-        URL.revokeObjectURL(url);
-      }
-
-      async function runAiAnnotate() {
-        const apiKey = (localStorage.getItem(STORAGE_KEY_API) || '').trim();
-        if (!apiKey) {
-          document.getElementById('apiKeyInput').value = '';
-          document.getElementById('apiModal').classList.remove('hidden');
-          showToast('Add a Gemini API key first');
-          return;
-        }
-        const changedRows = state.rows.filter(r => r.kind !== 'eq').slice(0, 40);
-        if (!changedRows.length) { showToast('No changed lines to annotate'); return; }
-
-        const btn = document.getElementById('btnAiAnnotate');
-        btn.disabled = true; btn.textContent = 'Annotating...';
-        try {
-          const res = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: `Analyze these file diff entries and return strict JSON with {"summary":"string","notes":[{"key":"string","tag":"Review|Risk|Question|Approved","text":"string"}]}. Entries: ${JSON.stringify(changedRows.map(r => ({ key: r.key, kind: r.kind, a: r.aText, b: r.bText })))}` }] }],
-                generationConfig: { responseMimeType: 'application/json' }
-              })
-            }
-          );
-          const data = await res.json();
-          const parsed = JSON.parse(data?.candidates?.[0]?.content?.parts?.[0]?.text || '{}');
-          state.aiSummary = parsed.summary || 'AI analysis completed.';
-          if (Array.isArray(parsed.notes)) {
-            parsed.notes.forEach(n => {
-              if (!n?.key || !n?.text) return;
-              state.notes[n.key] = state.notes[n.key] || [];
-              state.notes[n.key].push({ tag: n.tag || 'AI Insight', text: n.text });
-            });
-            saveNotes();
-          }
-          renderAll();
-          showToast('AI annotations added');
-        } catch (err) {
-          showToast('AI request failed: ' + (err.message || 'Check API key'));
-        } finally {
-          btn.disabled = false; btn.textContent = '✦ AI Annotate';
-        }
       }
 
       document.addEventListener('DOMContentLoaded', () => {
@@ -838,15 +1194,21 @@
         });
 
         document.getElementById('btnSwap').addEventListener('click', () => {
+          const nameA = document.getElementById('nameA');
+          const nameB = document.getElementById('nameB');
+          const textA = document.getElementById('textA');
+          const textB = document.getElementById('textB');
           [nameA.value, nameB.value] = [nameB.value, nameA.value];
           [textA.value, textB.value] = [textB.value, textA.value];
           renderAll();
         });
+
         document.getElementById('btnClear').addEventListener('click', () => {
           document.getElementById('textA').value = '';
           document.getElementById('textB').value = '';
           renderAll();
         });
+
         document.getElementById('btnToggleInputs').addEventListener('click', () => {
           const hidden = document.getElementById('inputsSection').classList.toggle('hidden');
           document.getElementById('btnToggleInputs').textContent = hidden ? 'Expand Inputs' : 'Collapse Inputs';
@@ -890,56 +1252,46 @@
             state.notes[key] = state.notes[key] || [];
             state.notes[key].push({ tag: tagSel?.value || 'Review', text });
             state.activeNoteEditorKey = null;
-            saveNotes(); renderAll();
+            saveNotes();
+            renderAll();
             return;
           }
-          if (e.target.closest('.cancel-note-btn')) { state.activeNoteEditorKey = null; renderAll(); return; }
+          if (e.target.closest('.cancel-note-btn')) {
+            state.activeNoteEditorKey = null;
+            renderAll();
+            return;
+          }
           const delBtn = e.target.closest('.del-note-btn');
           if (delBtn) {
             const key = delBtn.dataset.delKey, idx = Number(delBtn.dataset.delIdx);
             if (state.notes[key]) {
               state.notes[key].splice(idx, 1);
               if (!state.notes[key].length) delete state.notes[key];
-              saveNotes(); renderAll();
+              saveNotes();
+              renderAll();
+            }
+            return;
+          }
+          const ledgerDel = e.target.closest('[data-ledger-del-key]');
+          if (ledgerDel) {
+            const key = ledgerDel.dataset.ledgerDelKey, idx = Number(ledgerDel.dataset.ledgerDelIdx);
+            if (state.notes[key]) {
+              state.notes[key].splice(idx, 1);
+              if (!state.notes[key].length) delete state.notes[key];
+              saveNotes();
+              renderAll();
             }
           }
         });
 
         document.getElementById('diffViewport').addEventListener('keydown', e => {
-          if (e.key === 'Enter' && e.target.matches('.note-text-input')) {
+          if (e.key === 'Enter' && e.target.matches('.note-input')) {
             e.preventDefault();
             document.querySelector(`[data-save-key="${CSS.escape(e.target.dataset.noteInput)}"]`)?.click();
           }
         });
 
-        document.getElementById('btnExportMd').addEventListener('click', () => {
-          const lines = [`# DiffLens Review Report`, `- **File A:** ${nameA.value || 'File A'}`, `- **File B:** ${nameB.value || 'File B'}`, ''];
-          if (state.aiSummary) lines.push('## AI Summary', state.aiSummary, '');
-          lines.push('## Inline Notes');
-          Object.entries(state.notes).forEach(([k, arr]) => arr.forEach(n => lines.push(`- \`${k}\` **[${n.tag}]**: ${n.text}`)));
-          downloadFile('difflens-report.md', lines.join('\n'), 'text/markdown');
-        });
-
-        document.getElementById('btnExportHtml').addEventListener('click', () => {
-          downloadFile('difflens-report.html', `<!DOCTYPE html><html><head><meta charset="utf-8"><title>Diff Report</title></head><body style="font-family:monospace;padding:24px;"><h2>DiffLens Report</h2><pre>${escapeHtml(JSON.stringify({ summary: state.aiSummary, notes: state.notes }, null, 2))}</pre></body></html>`, 'text/html');
-        });
-
-        document.getElementById('btnAiAnnotate').addEventListener('click', runAiAnnotate);
-        document.getElementById('btnApiModal').addEventListener('click', () => {
-          document.getElementById('apiKeyInput').value = localStorage.getItem(STORAGE_KEY_API) || '';
-          document.getElementById('apiModal').classList.remove('hidden');
-        });
-        document.getElementById('btnCloseModal').addEventListener('click', () => document.getElementById('apiModal').classList.add('hidden'));
-        document.getElementById('btnSaveApiKey').addEventListener('click', () => {
-          localStorage.setItem(STORAGE_KEY_API, document.getElementById('apiKeyInput').value.trim());
-          document.getElementById('apiModal').classList.add('hidden');
-          showToast('Saved Gemini API key locally');
-        });
-        document.getElementById('btnClearApiKey').addEventListener('click', () => {
-          localStorage.removeItem(STORAGE_KEY_API);
-          document.getElementById('apiKeyInput').value = '';
-          showToast('Cleared Gemini API key');
-        });
+        document.getElementById('btnExportHtml').addEventListener('click', exportFullHtmlReport);
 
         const s = SAMPLES.sql;
         document.getElementById('nameA').value = s.nameA;
